@@ -815,6 +815,14 @@ jobs:
       - name: The binder module we build carries binderfs
         timeout-minutes: 5
         run: python3 build/tests/binderfs-in-module.py --self-test && python3 build/tests/binderfs-in-module.py && bash build/tests/binderfs-fallback.sh && python3 build/tests/proof-claims-declared.py --self-test && python3 build/tests/proof-claims-declared.py
+      # A CHECK NOBODY RUNS IS A COMMENT, AND THIS ONE WAS RED ON MAIN FOR DAYS. build/check-proof-publication.py
+      # reads the proof, the client and the daemon and refuses the shapes that have already cost runs - and no
+      # workflow called it, so three of its checks sat failing on main while every branch looked green. It is
+      # green now; the fixture beside it is what keeps it from going quietly stale, by breaking each property
+      # on a copy of the tree and requiring the check to refuse it.
+      - name: The proof's own checks pass, and each one is shown able to fail
+        timeout-minutes: 5
+        run: python3 build/check-proof-publication.py && python3 build/tests/proof-gate-can-fail.py
       # Three boot-menu steps used to end "unmeasured" whatever their frames showed, so
       # nobody read them. Their verdict is a real one now, and this is what keeps it
       # honest: black frames are unmeasured, one lit frame is found and named.
