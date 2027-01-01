@@ -205,9 +205,14 @@ MKLOG=/tmp/binder-make.log
 # the record says so and carries the last twenty lines instead of the last one.
 make_error_words() {
   local log="${1:-$MKLOG}" hit=""
-  hit="$(grep -m1 -E 'error:|fatal error:' "$log" 2>/dev/null)"
+  # Case-insensitive on purpose, and that is not tidiness. Run 53106075618's module failed at MODPOST
+  # and modpost says "ERROR: modpost: ..." in capitals: the lowercase pattern matched nothing, the tier
+  # below answered make's "Error 1" at Makefile.modpost:127, and the row named the make rule instead of
+  # the symbol. A record that names the rule and not the symbol is one run short of useless, so the
+  # first tier now reads any case and knows modpost's own "FATAL:" shape as well.
+  hit="$(grep -m1 -iE 'error:|fatal error:|fatal: modpost' "$log" 2>/dev/null)"
   if [ -z "$hit" ]; then
-    hit="$(grep -m1 -E 'undefined reference|ld: |No rule to make target|cannot find|No such file' "$log" 2>/dev/null)"
+    hit="$(grep -m1 -iE 'undefined!|undefined reference|ld: |No rule to make target|cannot find|No such file' "$log" 2>/dev/null)"
   fi
   if [ -z "$hit" ]; then
     hit="$(grep -m1 -E '(^|[^[:alpha:]])Error [0-9]+$' "$log" 2>/dev/null)"
@@ -267,6 +272,14 @@ binderfs_state_line() {
   [ -n "$BINDERFS_WHY" ] || return 0
   printf 'binderfs unavailable: %s\n' "$(printf '%s' "$BINDERFS_WHY" | tr '\n' '|' | cut -c1-800)"
 }
+# THE WORDS THEMSELVES, UNCUT. VERSION and STATE keep a summary line, and a summary is the wrong place
+# for the one thing a failure has to say: a symbol cut in half is the same as no symbol. Run 53106075618
+# named its stage (modpost) in a line that fitted, and the next one may not - so the full extractor
+# output goes in its own file and the proof quotes that file, not the summary.
+binderfs_error_file() {
+  [ -n "$BINDERFS_WHY" ] || return 0
+  printf '%s\n' "$BINDERFS_WHY" > "$ANDROID/BINDERFS-ERROR.txt"
+}
 
 say "== building binder_linux.ko against $KREL (with binderfs) =="
 if build_binder with; then
@@ -275,7 +288,7 @@ if build_binder with; then
 else
   BINDERFS_WHY="$(make_error_words "$MKLOG")"
   say "the binderfs build failed, and this is what the compiler said: $BINDERFS_WHY"
-  grep -E 'error:|fatal error:' "$MKLOG" | head -5 | tee -a "$LOG"
+  grep -iE 'error:|fatal error:|fatal: modpost' "$MKLOG" | head -5 | tee -a "$LOG"
   say "== rebuilding the same module without binderfs, so a broken experiment cannot cost the image its driver =="
   if build_binder without; then
     BINDERFS="not built"
@@ -289,6 +302,7 @@ else
     soft_fail "binder_linux.ko did not compile against $KREL, with binderfs or without it: $BINDERFS_WHY"
   fi
 fi
+binderfs_error_file
 cat "$MKLOG" >> "$LOG"
 [ -f "$WORK/binder_linux.ko" ] || soft_fail "the compiler reported success and produced no binder_linux.ko in $WORK"
 # <<< binderfs-fallback
