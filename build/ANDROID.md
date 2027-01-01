@@ -437,3 +437,27 @@ vendor image, not another run of the same one.
 opens and draws on Android". It does not prove "ORION runs Android APK apps", which means inside
 ORBIT's own desktop, and this file's requirement is the second one. If an AVD row is added it is
 its own row with its own claim; it does not close this one.
+
+## What starts the container, and what proves the attach
+
+Written 2027-01-01, after run 53132614855 was red on the restore path and then found the container
+stopped: `lxc-attach: ... get_attach_context` and the console's "WayDroid container is STTOPPED",
+with `/var/lib/waydroid/images` absent (`ls` exit 11) while `android-runtime-in-image` was proven -
+the images are on the disc, and the init step is what had not put them where the config points.
+
+The order, and nothing may skip a step: the container is initialized against images that exist -
+`system.img` and `vendor.img` in the directory `waydroid.cfg` names, or `/var/lib/waydroid/images`
+- then `waydroid container start` runs as root, and only then is there anything to attach to.
+`orion-androidd run start` does those in that order.
+
+The proof that the attach worked is two facts, and neither alone: `waydroid status` run as the
+session user reporting both "Session: RUNNING" and "Container: RUNNING", and an
+`lxc-attach -P <lxc dir> -n waydroid -- /system/bin/getprop ro.build.version.release` that returns
+a version string. An attach that answers "Failed to get init pid", "get_attach_context" or a usage
+error is the container not being up, whatever the status line says.
+
+**The images are never copied into place by a shell line.** `/usr/share/waydroid-extra/images` is
+where waydroid 1.6.3 looks for images to initialise FROM, and `waydroid init` is what lays them
+down where its config points. A `cp` before the start would pass on this machine and fail on the
+next machine, and it would hide the init step's own bug behind something that looks like setup.
+Either the init lays them down, or the config names where they already are.
