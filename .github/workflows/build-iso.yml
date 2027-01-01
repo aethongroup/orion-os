@@ -814,7 +814,7 @@ jobs:
       # hook and refuses each way the capability can be removed again, failing side first.
       - name: The binder module we build carries binderfs
         timeout-minutes: 5
-        run: python3 build/tests/binderfs-in-module.py --self-test && python3 build/tests/binderfs-in-module.py
+        run: python3 build/tests/binderfs-in-module.py --self-test && python3 build/tests/binderfs-in-module.py && bash build/tests/binderfs-fallback.sh
       # Three boot-menu steps used to end "unmeasured" whatever their frames showed, so
       # nobody read them. Their verdict is a real one now, and this is what keeps it
       # honest: black frames are unmeasured, one lit frame is found and named.
