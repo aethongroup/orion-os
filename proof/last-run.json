@@ -9,5 +9,6 @@
   "frames": [],
   "note": "the proof could not write its own verdict: REFUSED: harness: 4 fields, so a claim text carried the format's own delimiter - a claim whose text was cut before it was written cannot be published as a shorter claim",
   "known_gaps": [],
-  "known_gap_lines": {}
+  "known_gap_lines": {},
+  "frames_url_why": "the frames were not published: this step exited 3 because secrets.RELEASE_TOKEN is empty in orion-os, so there was no release identity to publish them with; they exist only as the android-proof artifact of this run"
 }
