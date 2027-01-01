@@ -502,7 +502,14 @@ assert_declared(){
 # sections, so a from-zero run that died at the desktop wait published no state row at all and the
 # split looked like it had never been asked.
 if [ "$STAGE" = "all" ]; then
-  claim unmeasured "machine-state" "state-not-restored: ${STATE_REASON:-no saved machine was offered to this job}; this run boots from zero and pays the whole boot inside its own budget" "serial-android.log"
+  # NOT A TIMEOUT THIS RUN HAPPENED TO HIT. Every committed proof record from the first run that
+  # wrote this row (51416207086, 2026-12-23) to 53118327297 (2027-01-01) reads it unmeasured - the
+  # restore has never answered, in any run, on any disc. A reader should not have to work that out
+  # from a seconds number, so the row says it, with the range it was read from and the date it was
+  # read, and says which way to read it: not "the restore was slow tonight" but "this path has never
+  # worked here". When a run does restore, the proven branch writes instead and this sentence is not
+  # reached - it cannot go stale in the direction that matters.
+  claim unmeasured "machine-state" "state-not-restored: ${STATE_REASON:-no saved machine was offered to this job}; this run boots from zero and pays the whole boot inside its own budget. No run in this tree's record has restored this machine: every committed proof record from 2026-12-23 (run 51416207086, the first to write this row) to 2027-01-01 (run 53118327297) reads it unmeasured, so read this as a path that has never answered here, not as a deadline this run happened to miss" "serial-android.log"
 fi
 
 # ---- 1. the runtime is on the disc, and it says so itself ----
@@ -1220,7 +1227,10 @@ if [ "$STAGE" = "measure" ]; then
     # WHAT QEMU SAID, AND WHAT MACHINE EACH SIDE WAS. "QEMU exited 1" names no cause; the sentence
     # QEMU prints when it refuses a stream does, and a CPU model that differs between the save and the
     # restore is the classic refusal. Both are facts this row can have and did not.
-    _qerr="$(grep -m1 -aE 'error|Error|unknown|incompatible|refus|cannot|failed' "$QEMU_ERR" 2>/dev/null | tr '\n' ' ' | cut -c1-200)"
+    # cutd, not cut: this line sits in front of the fallback claim, and a capture that drops text
+    # without saying so lets a claim quote a fragment and read as complete. check-proof-publication.py
+    # reads exactly this shape (run 51174837832's 300-character install row) and was right to.
+    _qerr="$(grep -m1 -aE 'error|Error|unknown|incompatible|refus|cannot|failed' "$QEMU_ERR" 2>/dev/null | tr '\n' ' ' | cutd 200)"
     _meta_cpu="$(python3 -c 'import json,sys;d=json.load(open(sys.argv[1]));print(d.get("cpu") or "unrecorded")' "$STATE_META" 2>/dev/null || echo unrecorded)"
     _meta_host="$(python3 -c 'import json,sys;d=json.load(open(sys.argv[1]));print(d.get("host_model") or "unrecorded")' "$STATE_META" 2>/dev/null || echo unrecorded)"
     _cpu_same="the same machine model"
