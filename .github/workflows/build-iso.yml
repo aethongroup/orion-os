@@ -833,6 +833,16 @@ jobs:
       - name: The binder module we build carries binderfs
         timeout-minutes: 5
         run: python3 build/tests/binderfs-in-module.py --self-test && python3 build/tests/binderfs-in-module.py && bash build/tests/binderfs-fallback.sh && python3 build/tests/proof-claims-declared.py --self-test && python3 build/tests/proof-claims-declared.py
+      # A CHECK NOBODY RUNS IS A COMMENT, AND THIS ONE WAS RED ON MAIN. build/check-android-runtime.py
+      # reads the hook, the APK, the chroot and the package list, and refuses each way the Android
+      # runtime can stop being on the disc - and no workflow called it, so an assertion about the
+      # compiler's status sat red on main unnoticed after the binderfs fallback moved the build into
+      # a function. Run 53171373282 is why a red Android tree is not academic: the disc it booted
+      # could not run the Android CLI at all. The self-test breaks each property on a copy of the tree
+      # and requires this to refuse it, so the assertion cannot go stale in silence again.
+      - name: The tree carries an Android runtime, and each check is shown able to fail
+        timeout-minutes: 10
+        run: python3 build/check-android-runtime.py --self-test && python3 build/check-android-runtime.py
       # A CHECK NOBODY RUNS IS A COMMENT, AND THIS ONE WAS RED ON MAIN FOR DAYS. build/check-proof-publication.py
       # reads the proof, the client and the daemon and refuses the shapes that have already cost runs - and no
       # workflow called it, so three of its checks sat failing on main while every branch looked green. It is

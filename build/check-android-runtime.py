@@ -114,10 +114,21 @@ def tree_checks(root=ROOT):
         "the hook runs with pipefail, so a compiler error inside a pipeline cannot read as success",
         "the hook does not set pipefail: a failing command in a pipeline reports the status of "
         "the last stage, which is how a compiler error became a pass on 2026-12-18"))
+    # The make call's own status, in whatever shape the hook writes it. This check was a string
+    # match for `if ! make -C`, and the binderfs fallback moved the build into build_binder(), where
+    # the same property is spelled `make -C ... || return 1`. The shape moved, the property did not,
+    # and the check went red on a hook that is right - red on main, where nothing runs this file, so
+    # nobody saw it. Read the property: every line that runs the module build ends in a status the
+    # hook acts on, and none of them is piped into tee, where the status would be tee's.
+    make_lines = [l for l in hook_text.splitlines()
+                  if 'make -C "/lib/modules/$KREL/build"' in l and not l.lstrip().startswith("#")]
+    acts_on_status = [l for l in make_lines
+                      if l.lstrip().startswith("if ! make") or re.search(r"\|\|\s*(return|exit)\b", l)]
     results.append(check(
-        "if ! make -C" in hook_text and "make -C \"/lib/modules/$KREL/build\"" in hook_text,
-        "the compiler's own exit status is what the hook acts on",
-        "the hook does not read the compiler's status directly"))
+        bool(make_lines) and len(acts_on_status) == len(make_lines),
+        "the compiler's own exit status is what the hook acts on (%d build line(s))" % len(make_lines),
+        "the hook does not read the compiler's status directly: %d build line(s), %d of them act on "
+        "the status" % (len(make_lines), len(acts_on_status))))
     results.append(check(
         "| tee" not in "".join(l for l in hook_text.splitlines() if "make -C" in l),
         "the module build is not piped into tee, where its status would be lost",
@@ -384,6 +395,22 @@ def iso_checks(iso):
 
 
 # ---------------------------------------------------------------- self-test
+def _swallow_compiler_error(root):
+    """Rewrite the module build into the pipeline that hid a compiler error on 2026-12-18.
+
+    Shape-independent on purpose: the defect is planted on whatever the build line looks like now,
+    so this mutation cannot go quietly stale the way the check it exercises did.
+    """
+    hook = root / "live/hooks/live/0400-orion-android.hook.chroot"
+    text = hook.read_text()
+    new = re.sub(r'(?m)^.*make -C "/lib/modules/\$KREL/build".*$',
+                 '  make -C "/lib/modules/$KREL/build" M="$WORK" modules 2>&1 | tee -a "$LOG"',
+                 text)
+    if new == text:
+        raise AssertionError("no module build line to break - the hook changed shape again")
+    hook.write_text(new)
+
+
 def self_test():
     """Plant defects and require the check to fail on each one.
 
@@ -404,12 +431,7 @@ def self_test():
         ("the module is loaded without its devices option",
          lambda r: (r / "live/includes.chroot/etc/modprobe.d/binder_linux.conf")
          .write_text("# no options line here\n")),
-        ("a compiler error is swallowed into a pass",
-         lambda r: (r / "live/hooks/live/0400-orion-android.hook.chroot").write_text(
-             (r / "live/hooks/live/0400-orion-android.hook.chroot").read_text()
-             .replace('if ! make -C "/lib/modules/$KREL/build" M="$WORK" modules > /tmp/binder-make.log 2>&1; then',
-                      'if ! make -C "/lib/modules/$KREL/build" M="$WORK" modules 2>&1 | tee -a "$LOG"; then')
-             .replace("set -uo pipefail", "set -u"))),
+        ("a compiler error is swallowed into a pass", _swallow_compiler_error),
         ("the hook takes the ISO down",
          lambda r: (r / "live/hooks/live/0400-orion-android.hook.chroot").write_text(
              (r / "live/hooks/live/0400-orion-android.hook.chroot").read_text()
