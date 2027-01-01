@@ -60,7 +60,7 @@
    "file": "index.html",
    "why": "# THE FIT LOOP WAS MEASURING THE PAINT AND WRITING IT BACK AS LAYOUT, SO IT COULD NEVER CONVERGE.\n# getBoundingClientRect returns the painted box; a window mid-animation carries a transform that shrinks it,\n# and style.width sets the layout box. Each pass measured a box smaller than the one it had just set, added\n# the residual and the 2px allowance, and wrote a slightly larger layout width - so every window grew by\n# 2px per pass of the 900ms sweep below, for ever, on a window that was doing nothing wrong. Measured\n# 2026-12-30 on the boot proof's window-floor row: windows that were never touched kept growing while the\n# desktop was idle.\n#\n# The fit now measures the layout box - offsetWidth/offsetHeight and clientWidth/clientHeight, none of which\n# see a transform - and it declines to fit a window whose computed transform is not 'none', because until\n# the animation ends there is no honest measurement to make. It also declines to overwrite an inline\n# !important width or height: that is another layer's deliberate override, and a fit loop that argues with\n# it is the same fault one step up.\n",
    "upstream_sha256": "037070e7874bb0ac0eb76985b026e00b3c1afbafd33a9d889f815b67ac33ef85",
-   "sha256": "9169995f0ed979c50481e63d26350dc28c40279662451ba31933b0e88c6dffa1"
+   "sha256": "f2a50d0d4deb5d2df7f45aa562c05c6493730d02c13275175b8a9390c68dde79"
   }
  ],
  "files": {
