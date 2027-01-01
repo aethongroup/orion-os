@@ -281,6 +281,47 @@ binderfs_error_file() {
   printf '%s\n' "$BINDERFS_WHY" > "$ANDROID/BINDERFS-ERROR.txt"
 }
 
+# ---------- binderfs.c, and the three symbols this kernel does not export to modules ----------
+# Run 53118327297, with the extractor widened, named it: ERROR: modpost: "put_ipc_ns"
+# [/usr/src/orion-binder/binder_linux.ko] undefined! The driver's own objects have built here for
+# weeks and binder.c and binder_alloc.c are unchanged; binderfs.c is the file this lane added, and it
+# uses three symbols that only exist in tree: get_ipc_ns, put_ipc_ns and init_ipc_ns live in
+# kernel/nsproxy.c and ipc/namespace.c with no EXPORT_SYMBOL, because an in-tree object never needs
+# one. Out of tree, modpost refuses the module over them.
+#
+# WHAT THIS COSTS, WRITTEN DOWN RATHER THAN HIDDEN. binderfs keeps a reference to the IPC namespace
+# its mount was made in, and asks whether that namespace is the initial one to decide if binder may
+# dip into its reserve. With the reference gone the mount no longer pins that namespace and the
+# reserve is never used. For a Waydroid container in the initial namespace there is nothing for the
+# pin to protect - the namespace outlives the mount either way - and the reserve is a small pool used
+# under memory pressure. But it is a behaviour change, not only a compile fix, so VERSION records it
+# and the android-binder row says so.
+BINDERFS_SOURCE="upstream (no binderfs.c to patch)"
+if [ ! -f "$SRCDIR/binderfs.c" ]; then
+  say "no binderfs.c in the driver source, so there is nothing to patch - the build will say what it finds"
+elif grep -q 'get_ipc_ns(current->nsproxy->ipc_ns)' "$SRCDIR/binderfs.c"; then
+  sed -i \
+    -e 's|info->ipc_ns = get_ipc_ns(current->nsproxy->ipc_ns);|info->ipc_ns = NULL; /* get_ipc_ns is not exported to modules (ORION) */|' \
+    -e 's|bool use_reserve = (info->ipc_ns == &init_ipc_ns);|bool use_reserve = false; /* init_ipc_ns is not exported to modules (ORION) */|' \
+    -e 's|put_ipc_ns(info->ipc_ns);|/* put_ipc_ns is not exported to modules (ORION): nothing to put */|' \
+    "$SRCDIR/binderfs.c"
+  BINDERFS_SOURCE="patched binderfs.c: get_ipc_ns, put_ipc_ns and init_ipc_ns removed, none of the three is exported to modules on this kernel"
+  # If the source moves under us, say so here instead of letting modpost name a symbol two hours
+  # later: a source edit that no longer matches is the one failure this step can have.
+  for pat in 'get_ipc_ns(' 'put_ipc_ns(' '&init_ipc_ns'; do
+    if grep -q -- "$pat" "$SRCDIR/binderfs.c"; then
+      say "binderfs.c still references $pat after the edit - the kernel source changed and this edit no longer matches it"
+      BINDERFS_SOURCE="upstream (the edit did not match: binderfs.c still references $pat)"
+    fi
+  done
+elif grep -q -e 'get_ipc_ns(' -e 'put_ipc_ns(' -e '&init_ipc_ns' "$SRCDIR/binderfs.c"; then
+  BINDERFS_SOURCE="upstream (the edit did not match: binderfs.c references one of the three in a shape this step does not know)"
+  say "binderfs.c mentions one of the three symbols but not in the shape this edit knows - it was left alone"
+else
+  BINDERFS_SOURCE="upstream (this kernel source's binderfs.c does not reference any of the three)"
+fi
+say "binderfs source: $BINDERFS_SOURCE"
+
 say "== building binder_linux.ko against $KREL (with binderfs) =="
 if build_binder with; then
   BINDERFS=built
@@ -329,6 +370,7 @@ binder_module=/lib/modules/$KREL/extra/binder_linux.ko
 binder_sha256=$(sha256sum "/lib/modules/$KREL/extra/binder_linux.ko" | cut -d' ' -f1)
 binder_vermagic=$VERMAGIC
 $(binderfs_version_lines)
+binderfs_source=$BINDERFS_SOURCE
 built=$(date -u +%Y-%m-%dT%H:%M:%SZ)
 EOV
 cat "$ANDROID/VERSION" | tee -a "$LOG"
