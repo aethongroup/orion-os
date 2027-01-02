@@ -67,10 +67,38 @@ def main():
         ok("and the raw row it refused is printed, marked as a row and not as a claim")
     else:
         bad("the refusal did not print the row it refused, so its text is lost again")
-    if body is None:
-        ok("and nothing was published for it")
+    # A PROOF THAT CANNOT PUBLISH MUST STILL PUBLISH WHAT IT MEASURED. Run 53156830951 refused one
+    # malformed row and published nothing at all - the session row and the app rows it had measured went
+    # with it. A missing file is a hole; a row that says "this could not be published" is evidence.
+    if got.returncode == 0:
+        bad("the refusal exited 0: a run that could not publish all of what it measured is not a pass")
     else:
-        bad("a verdict was published from a row that could not hold its own text")
+        ok("the refusal still exits non-zero, so the run stays red")
+    if body is None:
+        bad("the refusal published no verdict at all, so every row that parsed was thrown away with the refused one")
+    else:
+        names = [c["name"] for c in body.get("claims", [])]
+        if "could-not-publish" in names:
+            ok("the refused row is published as a could-not-publish row")
+        else:
+            bad("no could-not-publish row in the verdict: %s" % names)
+        detail = next((c["detail"] for c in body["claims"] if c["name"] == "could-not-publish"), "")
+        if "the rest of the sentence" in detail:
+            ok("the could-not-publish row carries the refused row's own words")
+        else:
+            bad("the could-not-publish row does not carry the refused text: %s" % detail[:120])
+        if "android-waydroid-session" not in names:
+            ok("and the refused row is not published as a claim under its own name")
+        else:
+            bad("the refused row was published as a claim: %s" % names)
+        if body.get("verdict") != "proven":
+            ok("the verdict is not proven when a row could not be published (%s)" % body.get("verdict"))
+        else:
+            bad("the verdict says proven with a refused row in the run")
+    # The old rule here was "nothing was published for a refused row", and that rule is what made a
+    # whole run's evidence disappear: the refused row and every row beside it. The property that
+    # matters is narrower and is asserted above - the refused row is not published AS A CLAIM, and
+    # everything that parsed is published beside a row that says one row could not be.
 
     # 2. a clean row still arrives whole
     got, body = run("failed|android-waydroid-session|the whole sentence, every word of it\n", rc=1)

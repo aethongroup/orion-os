@@ -106,7 +106,7 @@ def main():
             print("REFUSED: %s: %d fields, so a claim text carried the format's own delimiter - a claim "
                   "whose text was cut before it was written cannot be published as a shorter claim"
                   % (name, count), file=sys.stderr)
-            print("REFUSED ROW (not a claim, published nowhere): %s" % raw, file=sys.stderr)
+            print("REFUSED ROW (not a claim, carried as could-not-publish): %s" % raw, file=sys.stderr)
         if args.out:
             try:
                 with open(args.out + ".refused.txt", "w", encoding="utf-8") as fh:
@@ -116,7 +116,25 @@ def main():
                         fh.write("REFUSED (%s, %d fields): %s\n" % (name, count, raw))
             except OSError as exc:
                 print("could not keep the refused rows beside the verdict: %s" % exc, file=sys.stderr)
-        sys.exit(3)
+        # A PROOF THAT CANNOT PUBLISH MUST STILL PUBLISH WHAT IT MEASURED. The refusal above is right
+        # about the row it refuses, and it used to end the run there: every row that parsed was thrown
+        # away with it, so run 53156830951 measured a session and an app and published neither. A
+        # missing file is a hole; a row that says "this could not be published" is evidence. So the
+        # rows that parsed are published, one could-not-publish row per refused row carries that row's
+        # text with the delimiter replaced (the same substitution claim() makes), and the run still
+        # exits 3 - a run that could not publish all of what it measured is not a pass.
+        for name, count, raw in broken:
+            claims.append({
+                "name": "could-not-publish",
+                "verdict": "unmeasured",
+                "detail": ("this row could not be published, so it is not a claim: %s (%d fields, so its "
+                           "text carried the format's own delimiter). Its own words, delimiter replaced: "
+                           "%s. The %d row(s) that could be read are published beside this one; the run "
+                           "is red because a run that could not publish all of what it measured is not a "
+                           "pass" % (name, count, raw.replace("|", "/"), len(claims) - len(broken) + 1)),
+            })
+        if verdict == "proven":
+            verdict = "unmeasured"
     # A green exit over a red claim is the defect this lane exists to stop: run 50493119929 went
     # green with a claim line reading "CLAIM failed android-binder" underneath it. If the exit
     # status says proven and a claim says failed, the claim wins and the file says so.
@@ -156,7 +174,10 @@ def main():
         "claims": claims,
         "frames": frames_in(args.frames_dir),
         "frames_url": ("https://github.com/%s/releases/tag/proof-%s" % (repo, run_id)) if repo and run_id != "local" else "",
-        "note": "written by build/android-proof.sh; the frames named here are attached to the release proof-<run_id> and also uploaded as the artifact android-proof",
+        "note": "written by build/android-proof.sh; the frames named here are attached to the release proof-<run_id> and also uploaded as the artifact android-proof"
+                + ("; %d row(s) could not be published and are carried as could-not-publish, and the %d "
+                   "row(s) that parsed are published beside them" % (len(broken), len(claims) - len(broken))
+                   if broken else ""),
     }
 
     directory = os.path.dirname(args.out)
@@ -165,6 +186,11 @@ def main():
     with open(args.out, "w", encoding="utf-8") as handle:
         handle.write(json.dumps(doc, indent=2) + "\n")
     print("verdict written to %s: %s (%d claims, %d frames)" % (args.out, verdict, len(doc["claims"]), len(doc["frames"])))
+    if broken:
+        print("REFUSED: %d row(s) could not be published and are carried as could-not-publish; the %d row(s) "
+              "that parsed are published beside them, and this run stays red" % (len(broken), len(claims) - len(broken)),
+              file=sys.stderr)
+        return 3
     return 0
 
 
