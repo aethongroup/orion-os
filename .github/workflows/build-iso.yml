@@ -19,9 +19,9 @@ on:
         type: boolean
         default: false
       stages:
-        description: "all (the release gate), tail (install, first boot, serial console, then the kernel stages) or boot (the boot menu and the desktop on an image that already exists - with iso_run set, minutes instead of hours; it says in its summary that it is the plain shape with no Android stage)"
+        description: "all (the release gate), tail (install, first boot, serial console, then the kernel stages), launch (install, then a first boot asked for a few programs only, so the program-launch rows are about those programs instead of waiting behind the whole install list) or boot (the boot menu and the desktop on an image that already exists - with iso_run set, minutes instead of hours; it says in its summary that it is the plain shape with no Android stage)"
         type: choice
-        options: [all, tail, boot]
+        options: [all, tail, launch, boot]
         default: all
       iso_run:
         description: "Run id to take the ISO from instead of building it (a stage run against an already-built image)"

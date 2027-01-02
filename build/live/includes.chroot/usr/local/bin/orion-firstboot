@@ -286,6 +286,10 @@ def set_app_state(st, aid, text, **extra):
 CONF = "/etc/orion/firstboot.conf"
 # Set from CONF; a kernel-stages test run turns it on. Nothing on a real machine sets it.
 SKIP_APPS = False
+# Set from CONF; a launch-stages test run turns it on with the ids it wants installed, so the
+# program-launch rows can be proved by the programs they are about instead of waiting behind the
+# whole list. Empty on every real machine.
+ONLY_APPS = []
 
 
 def apply_conf():
@@ -297,7 +301,7 @@ def apply_conf():
     downloads. It is a test input and the state says "skipped", never "done", so no
     reader can mistake that boot for a first boot that installed its list.
     """
-    global SKIP_APPS
+    global SKIP_APPS, ONLY_APPS
     try:
         for line in open(CONF):
             line = line.strip()
@@ -305,6 +309,12 @@ def apply_conf():
                 SKIP_APPS = line.split("=", 1)[1].strip().strip("\"'") not in ("", "0", "no", "false")
                 if SKIP_APPS:
                     log("program installs are skipped for this run (SKIP_APPS in %s)" % CONF)
+            if line.startswith("ONLY_APPS="):
+                v = line.split("=", 1)[1].strip().strip("\"'")
+                ONLY_APPS = [x for x in v.replace(",", " ").split() if x]
+                if ONLY_APPS:
+                    log("this run was asked for %d programs only: %s (ONLY_APPS in %s)"
+                        % (len(ONLY_APPS), ", ".join(ONLY_APPS), CONF))
             if line.startswith("PROXY="):
                 v = line.split("=", 1)[1].strip().strip("\"'")
                 if v:
@@ -582,6 +592,22 @@ class Installer(threading.Thread):
         # keep the order the catalogue gave them, so the list a person is watching does
         # not rearrange itself underneath them. Nothing is skipped: the heavy tail still
         # installs, it just installs after everything that makes the machine usable.
+        if ONLY_APPS:
+            # A run that asked for a few programs is a run about those programs. Everything else
+            # is "skipped" with the reason, never "done" and never a failure: a launch row read
+            # on a minimum-list machine must not be able to say the full list installed, and a
+            # program nobody asked for must not read as one that did not start.
+            wanted = [a for a in todo if a["id"] in ONLY_APPS]
+            for a in todo:
+                if a["id"] not in ONLY_APPS:
+                    st["apps"][a["id"]] = {
+                        "state": "skipped",
+                        "why": "this run was asked for %s only, so %s was not installed "
+                               "(ONLY_APPS in %s)" % (", ".join(ONLY_APPS), a["id"], CONF)}
+            st["apps_only"] = list(ONLY_APPS)
+            log("%d of the %d programs are the ones this run asked for; the other %d are skipped "
+                "with that reason" % (len(wanted), len(todo), len(todo) - len(wanted)))
+            todo = wanted
         light = [a for a in todo if int(a.get("size") or 0) < HEAVY_BYTES]
         heavy = [a for a in todo if int(a.get("size") or 0) >= HEAVY_BYTES]
         if heavy:

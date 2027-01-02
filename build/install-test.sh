@@ -36,8 +36,8 @@ LOG1=$WORK/serial-install.log
 # rule does make a data partition - and it proves the two things a partition is for: the
 # changes are on a device of their own, and they are still there after a reboot.
 STAGES="${ORION_STAGES:-all}"
-case "$STAGES" in all|tail|kernel|split) ;; *)
-  echo "ERROR: ORION_STAGES=$STAGES is not a mode this script has (all, tail, kernel, split)" >&2; exit 2 ;;
+case "$STAGES" in all|tail|kernel|split|launch) ;; *)
+  echo "ERROR: ORION_STAGES=$STAGES is not a mode this script has (all, tail, kernel, split, launch)" >&2; exit 2 ;;
 esac
 # A kernel-stages run needs the machine, not the programs. It installs the system,
 # then tells the first boot to bring the desktop up and install nothing, so the kernel
@@ -48,6 +48,17 @@ MODE_NOTE=""
 if [ "$STAGES" = "kernel" ]; then
   SKIP_FB_APPS=1
   MODE_NOTE=" [kernel-stages run: the first boot was started with program installs skipped, so this row says nothing about a full first boot]"
+fi
+# A launch-stages run is about one question: does a program with a Linux build open a window on
+# the installed system. On the last full disc the answer was unmeasurable because the proof sat
+# behind twenty-seven installs and the list stalled on android-studio with seven still to go - not
+# a launch failure, a proof held hostage by an install list. So this mode asks the first boot for
+# the fewest programs that can answer it and nothing else, and no row it produces speaks for the
+# full list.
+ONLY_FB_APPS=""
+if [ "$STAGES" = "launch" ]; then
+  ONLY_FB_APPS="${ORION_LAUNCH_APPS:-vlc,firefox}"
+  MODE_NOTE=" [launch-stages run: the first boot was asked for ${ONLY_FB_APPS} only, so no row here speaks for the full install list]"
 fi
 
 CURLOG=$WORK/serial-boot1.log
@@ -1229,6 +1240,10 @@ if [ "${SKIP_APPS:-0}" = __SKIP_APPS__ ]; then
   mkdir -p /mnt/inst/etc/orion
   printf 'SKIP_APPS=1\n' > /mnt/inst/etc/orion/firstboot.conf
   echo "SKIPCONF=$(cat /mnt/inst/etc/orion/firstboot.conf)"
+elif [ -n "__ONLY_APPS__" ]; then
+  mkdir -p /mnt/inst/etc/orion
+  printf 'ONLY_APPS=__ONLY_APPS__\n' > /mnt/inst/etc/orion/firstboot.conf
+  echo "SKIPCONF=$(cat /mnt/inst/etc/orion/firstboot.conf)"
 else
   echo "SKIPCONF=none"
 fi
@@ -1246,6 +1261,12 @@ EOS
 # SKIP_APPS travels into the edit script, which runs on the live system as root and
 # can write the installed disk. It is 0 or 1 and nothing else reaches this line.
 EDIT_SH="${EDIT_SH//__SKIP_APPS__/$SKIP_FB_APPS}"
+# The program ids this mode asks for reach a root shell on the live system, so they are checked
+# against the alphabet an id is made of before they go: [a-z0-9], dot, comma and dash, nothing else.
+case "$ONLY_FB_APPS" in
+  *[!a-z0-9.,-]*) echo "ERROR: ORION_LAUNCH_APPS=$ONLY_FB_APPS is not a list of program ids" >&2; exit 2 ;;
+esac
+EDIT_SH="${EDIT_SH//__ONLY_APPS__/$ONLY_FB_APPS}"
 EDIT_B64=$(printf '%s\n' "$EDIT_SH" | base64 -w0)
 wait_begin "waiting for the live console's shell" 480 "stage 2b"
 LIVE_LOGIN_OK=0
@@ -2514,7 +2535,11 @@ EOS
   # called that finished. The claim is the pinned list installed, so the failures count.
   FB_ALIVE="$(grep -o 'FB_ALIVE_AFTER=[0-9]*' "$CURLOG" 2>/dev/null | tail -1 | cut -d= -f2)"
   echo "first boot copies running after the launch: ${FB_ALIVE:-?}"
-  if [ "${FB_ALIVE:-0}" -gt 1 ]; then
+  if [ -n "$ONLY_FB_APPS" ]; then
+    # A launch-stages machine was never asked for the pinned list, so this row has no subject
+    # here. The full list stays a row about the full list, on a run that installs it.
+    claim "firstboot-network" "the first boot installs the pinned list by itself (this run asked it for ${ONLY_FB_APPS} only, so the pinned list is a different run's subject; it finished after ${fb_wait:-?}s with done=${FB_DONE_N:-?} failed=${FB_FAILED:-?})" "-" "na"
+  elif [ "${FB_ALIVE:-0}" -gt 1 ]; then
     # Two copies means the state file is two people's opinion of the same machine, and
     # what this stage reads may be either one's. That is not a result, so it is not proven.
     claim "firstboot-network" "with a network the first boot installs the pinned list by itself (unproven: ${FB_ALIVE} copies were running at once, so the state is two opinions)" "install-35-ready.png" "unproven"
@@ -2573,8 +2598,17 @@ EOS
   # gate is the install list being idle as well as the state being complete, and when it is not,
   # the four rows say which app was in flight instead of measuring a moving desktop.
   if [ "$FIRSTBOOT_DONE" -eq 1 ] && [ -z "${FB_APP_NOW:-}" -o "${FB_APP_NOW:-}" = "none" ]; then
-    run_step launch 2400 <<'EOS'
-su orion -s /bin/sh -c 'DISPLAY=:0 ORION_LAUNCH_WAIT=45 /usr/local/bin/orion-launch-check'
+    # WHICH PROGRAMS THIS RUN IS ABOUT. The check takes a list, so a launch-stages run asks it
+    # about exactly the programs the first boot was asked for - one program opening a window is
+    # the whole question - and a full run asks it about the whole catalogue as before.
+    LAUNCH_ARGS="${ONLY_FB_APPS//,/ }"
+    if [ -n "$LAUNCH_ARGS" ]; then
+      NEED_N=$(printf '%s\n' $LAUNCH_ARGS | grep -c . || true)
+    else
+      NEED_N=10
+    fi
+    run_step launch 2400 <<EOS
+su orion -s /bin/sh -c 'DISPLAY=:0 ORION_LAUNCH_WAIT=45 /usr/local/bin/orion-launch-check $LAUNCH_ARGS'
 echo ORIONSTEP_launch
 EOS
     # The whole catalogue, once, into this step's log: it is the row's subject, it is generated at
@@ -2627,24 +2661,34 @@ EOS
     # Row 1: what launched. This row is about the programs that did open, so it cannot be
     # failed by the ones that did not - that is row 2's job, and one row that carries both is
     # how "16 did not" came to hide which sixteen and why.
-    if [ "$OKN" -ge 10 ]; then
+    if [ "$OKN" -ge "$NEED_N" ] && [ -n "$ONLY_FB_APPS" ] && [ "$FAILN" -eq 0 ]; then
+      claim "programs-launch" "a program with a Linux build opens a window on the installed system: all ${NEED_N} this run asked the first boot for opened (${ONLY_FB_APPS}), on a machine whose install list was only those (catalogue read: ${CATALOGUE:-path and digest not printed})" "install-35-ready.png" "proven"
+    elif [ "$OKN" -ge "$NEED_N" ]; then
       claim "programs-launch" "the programs with a Linux build that the first boot installed open a window on the installed system: ${OKN} opened (catalogue read: ${CATALOGUE:-path and digest not printed})" "install-35-ready.png" "proven"
+    elif [ -n "$ONLY_FB_APPS" ]; then
+      claim "programs-launch" "a program with a Linux build opens a window on the installed system (only ${OKN} of the ${NEED_N} this run asked for opened: ${ONLY_FB_APPS})" "install-logs/serial-boot-net.log" "unproven"
     else
       claim "programs-launch" "the programs with a Linux build open a window on the installed system (only ${OKN} opened, which is fewer than the list carries, so the check itself did not finish and nothing is known about the rest)" "install-logs/serial-boot-net.log" "unproven"
     fi
     # Row 2: what had a Linux build and did not open, each with the reason the check gave.
     if [ "$FAILN" -gt 0 ]; then
       claim "programs-launch-failed" "these have a Linux build on this base and did not open a window (${FAILN} of $((OKN + FAILN + MISS))): ${FAIL_NAMES:-unnamed} - the check's own reasons, first few: ${FAIL_DETAIL:-none recorded} (catalogue read: ${CATALOGUE:-path and digest not printed})" "install-logs/serial-boot-net.log" "failed"
+    elif [ -n "$ONLY_FB_APPS" ]; then
+      claim "programs-launch-failed" "every program this run asked the first boot for opened a window (0 of ${NEED_N} did not)" "install-35-ready.png" "proven"
     else
       claim "programs-launch-failed" "every program with a Linux build on this base opened a window (0 of $((OKN + FAILN + MISS)) did not)" "install-35-ready.png" "proven"
     fi
     # Row 3: the web apps, named with the product's own reason.
     if [ "${MISS_WEB_N:-0}" -gt 0 ]; then
       claim "programs-launch-webapp" "these open in a browser window and have no Linux binary to launch, so there was nothing to start (${MISS_WEB_N} of $((OKN + FAILN + MISS))): ${MISS_WEB_NAMES:-unnamed} - the setup's own reasons, first few: ${MISS_WEB_DETAIL:-none recorded}" "install-logs/serial-boot-net.log" "na"
+    elif [ -n "$ONLY_FB_APPS" ]; then
+      claim "programs-launch-webapp" "this run asked the first boot for ${ONLY_FB_APPS} only, so the products that are a web app were not part of it" "-" "na"
     fi
     # Row 4: everything else that was never going to launch here, named with its reason.
     if [ "${MISS_REST_N:-0}" -gt 0 ]; then
       claim "programs-launch-not-shipped" "no Linux build on this base for these, or they wait for Windows support, so there was nothing to launch (${MISS_REST_N} of $((OKN + FAILN + MISS))): ${MISS_REST_NAMES:-unnamed} - the reasons, first few: ${MISS_REST_DETAIL:-none recorded}" "install-logs/serial-boot-net.log" "na"
+    elif [ -n "$ONLY_FB_APPS" ]; then
+      claim "programs-launch-not-shipped" "this run asked the first boot for ${ONLY_FB_APPS} only, so the products with no Linux build on this base were not part of it" "-" "na"
     fi
     run_step setupwin 240 <<'EOS'
 su orion -s /bin/sh -c 'DISPLAY=:0 /usr/local/bin/orion-firstboot --ui &' >/dev/null 2>&1 || true
