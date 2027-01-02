@@ -174,7 +174,12 @@ def main():
         "claims": claims,
         "frames": frames_in(args.frames_dir),
         "frames_url": ("https://github.com/%s/releases/tag/proof-%s" % (repo, run_id)) if repo and run_id != "local" else "",
-        "note": "written by build/android-proof.sh; the frames named here are attached to the release proof-<run_id> and also uploaded as the artifact android-proof"
+        # WHERE THE FRAMES ARE, NOT WHERE THEY WERE MEANT TO GO. This sentence used to say the frames "are
+        # attached to the release proof-<run_id>", which the publish step could not make true on 2027-01-02
+        # (run 53295865206: secrets.RELEASE_TOKEN is empty in this repository, so nothing was published) - and
+        # the committed verdict then carried a note contradicting its own frames_url_why in the same document.
+        # The artifact is the copy every run has; the release is the copy the publish step adds and records.
+        "note": "written by build/android-proof.sh; the frames named here are uploaded as the android-proof artifact of this run, and the publish step records whether they also reached the release proof-<run_id>: frames_url is set only when that release exists, and frames_url_why says where the frames are when it does not"
                 + ("; %d row(s) could not be published and are carried as could-not-publish, and the %d "
                    "row(s) that parsed are published beside them" % (len(broken), len(claims) - len(broken))
                    if broken else ""),
