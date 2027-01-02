@@ -641,6 +641,28 @@ def cmd_container():
         "if [ -e \"$n\" ]; then ls -ld \"$n\"; else echo \"$n MISSING\"; fi; done"], timeout=30)
     say("container", "devnodes", (clip((out or "").strip().replace("\n", " | "), 300) or "nothing printed"))
 
+    # A CONTAINER THAT NEVER INITS IS USUALLY MISSING ONE OF FOUR THINGS, and the row above answers only
+    # the first: is binder a device in this namespace. Run 53295865206 sat at phase container-start with
+    # elapsed=0s for 181s while systemd said the unit was Started, and lxc-attach answered "Connection
+    # refused - Failed to get init pid" - which is what a missing lxc helper, a module that is not
+    # loadable, or binderfs not being mounted inside the namespace all look like from above. Each is one
+    # question and none of them had ever been asked.
+    rc, out = container_cmd(["/system/bin/sh", "-c",
+        "mount 2>/dev/null | grep -i binder || echo 'no binder mount in this namespace'"], timeout=30)
+    say("container", "bindermount", (clip((out or "").strip().replace("\n", " | "), 240) or "nothing printed"))
+    rc, out = run(["sh", "-c",
+        "for b in lxc-attach lxc-start lxc-stop lxc-info lxc-ls; do p=$(command -v \"$b\" 2>/dev/null) "
+        "&& echo \"$b=$p\" || echo \"$b MISSING\"; done"], timeout=30)
+    say("container", "lxcbinaries", (clip((out or "").strip().replace("\n", " | "), 300) or "nothing printed"))
+    rc, out = run(["sh", "-c",
+        "printf 'loaded: '; lsmod 2>/dev/null | grep -i binder || echo 'binder not in lsmod'; "
+        "printf 'file: '; modinfo -F filename binder_linux 2>&1 | head -1"], timeout=30)
+    say("container", "modules", (clip((out or "").strip().replace("\n", " | "), 240) or "nothing printed"))
+    rc, out = container_cmd(["/system/bin/sh", "-c",
+        "cut -d' ' -f1-4 /proc/1/stat 2>/dev/null; "
+        "awk '/^(Name|State|PPid)/{printf \"%s \", $0}' /proc/1/status 2>/dev/null"], timeout=30)
+    say("container", "pid1stat", (clip((out or "").strip().replace("\n", " | "), 240) or "nothing printed"))
+
     rc, out = container_cmd(["/system/bin/ls", "-d", "/dev/__properties__"])
     said = (out or "").strip()
     say("container", "properties", ("rc=%s %s" % (rc, clip(said, 90))) if said or rc != 0
