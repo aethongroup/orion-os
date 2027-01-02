@@ -128,6 +128,19 @@ window - which must clamp the card back to where it already was and fail by name
 `_client_geometry()` the check reports COULD-NOT-MEASURE rather than passing, because a clamp whose
 reading cannot be found is a clamp nobody checked.
 
+### `desktop-300` - the desktop at 300px, measured in the harness
+
+The row this replaces said "300px" and named no surface, so nobody could re-measure it. This one names
+what it measured and where: the desktop at a 300x800 viewport, in the browser harness, **not on a disc**.
+
+| row | claim | measured | verdict |
+| --- | --- | --- | --- |
+| `desktop-300` | at a 300px viewport the desktop holds: no horizontal overflow and nothing hangs off the edge | 2027-01-02, harness: `scrollWidth` 300, `clientWidth` 300, top bar 0..300, dock 2..298 | proven in the harness, not on a disc |
+
+A disc run confirms it; it does not measure it first. If a later row means a particular surface at
+300px (a window, the Settings rail, the Browser's panel), that surface has to be named in the row or the
+next person is back to hunting for one that was never named.
+
 ## What a green does not cover
 
 `check-stack-ghost.py` is green when a window in front does not let the window behind it be read
