@@ -758,9 +758,17 @@ def main():
         asked = [line for line in (tmp / "state" / "weston-argv.log").read_text().splitlines()
                  if line.strip() and "--version" not in line]
         first = asked[0] if asked else ""
+        # THE ASSERTION JUDGES THE ORDER, NOT THE SESSION. It required rc == 0 as well, and in this
+        # stand-in runtime that can never hold: `orion-android start` returns ensure_session()'s status,
+        # and a stand-in runtime has no session to start, so start exits 1 with the compositor order
+        # exactly right. The row then read "the compositor is asked for the software renderer before it
+        # is asked for GL" as a failure while the thing it names was true - the same fault this lane
+        # keeps finding elsewhere, a row whose sentence and whose measurement are different facts. The
+        # exit is still printed in the detail, so a reader sees it, and it is not this row's claim.
         expect("the compositor is asked for the software renderer before it is asked for GL",
-               rc == 0 and ("--use-pixman" in first or "--renderer=pixman" in first),
-               "first attempt asked for %r (rc=%s, %d attempt(s))" % (first, rc, len(asked)))
+               bool(asked) and ("--use-pixman" in first or "--renderer=pixman" in first),
+               "first attempt asked for %r (%d attempt(s); start exited %s, which a stand-in runtime "
+               "cannot avoid because it has no session to start)" % (first, len(asked), rc))
 
         # 7-10. the rows that need Android to have booted, and are not measured here.
         # The window predicate and the sentence are measured above and below; what cannot be measured

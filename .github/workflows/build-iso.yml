@@ -843,6 +843,15 @@ jobs:
       - name: The tree carries an Android runtime, and each check is shown able to fail
         timeout-minutes: 10
         run: python3 build/check-android-runtime.py --self-test && python3 build/check-android-runtime.py
+      # THE THIRD CHECK NOBODY RAN. build/check-android-cli.py drives the Android CLI and the root half
+      # against a stand-in runtime - the renderer order, the window predicate, the install refusals, the
+      # helper's verbs - and no workflow called it, so it sat red on main with nobody to notice: its
+      # renderer-order assertion required `start` to exit 0, which a stand-in runtime with no session can
+      # never do. It takes about four minutes, which is affordable on the paths it reads and is the most
+      # expensive kind of suite when nothing runs it.
+      - name: The Android CLI's own suite runs, and it is not red
+        timeout-minutes: 15
+        run: python3 build/check-android-cli.py
       # A CHECK NOBODY RUNS IS A COMMENT, AND THIS ONE WAS RED ON MAIN FOR DAYS. build/check-proof-publication.py
       # reads the proof, the client and the daemon and refuses the shapes that have already cost runs - and no
       # workflow called it, so three of its checks sat failing on main while every branch looked green. It is
