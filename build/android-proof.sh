@@ -540,6 +540,15 @@ assert_declared(){
 # sections, so a from-zero run that died at the desktop wait published no state row at all and the
 # split looked like it had never been asked.
 if [ "$STAGE" = "all" ]; then
+  # THE ROW THE FROM-ZERO PATH OWES, WHEN THE STATE PATH IS OFF. Run 53295865206 wrote every other row
+  # and then reported "the harness could not measure this run (claims this run intends to write were
+  # never written: state-arrival)": the disable sends the measure stage straight to this stage, so
+  # state-arrival - the row that says what machine arrived - was declared and never written. The
+  # bookkeeping caught it, which is what it is for, but the fix is a row rather than an exemption: no
+  # machine was offered, and that is a fact this run can state.
+  if [ "$STATE_PATH" = "off" ]; then
+    claim unmeasured "state-arrival" "no saved machine was offered to this job: the state path is disabled by name (its own row says why), so there is no file to name and nothing arrived - this run boots from zero" "serial-android.log"
+  fi
   # NOT A TIMEOUT THIS RUN HAPPENED TO HIT. Every committed proof record from the first run that
   # wrote this row (51416207086, 2026-12-23) to 53118327297 (2027-01-01) reads it unmeasured - the
   # restore has never answered, in any run, on any disc. A reader should not have to work that out
