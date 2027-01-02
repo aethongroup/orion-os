@@ -2947,7 +2947,7 @@ if [ ! -f "$EXE" ] && [ -n "$EXE_SRC" ]; then cp -f "$EXE_SRC" "$EXE" 2>/dev/nul
 echo "EXE=${EXE:-none}"
 echo "WINE_STATE=$(python3 -c "import json;print(json.load(open('/var/lib/orion/firstboot.json')).get('wine'))" 2>/dev/null)"
 # Who answered, in the setup's own record: "person" for the card, "default" for a question
-# nobody answered, "unattended" for a command line. Without this the row knows the state and
+# nobody answered, "command" for a command line (older images said "unattended"). Without this the row knows the state and
 # not its cause, which is how a harness-installed Wine came to be reported as the machine's.
 echo "WINE_BY=$(python3 -c "import json;print(json.load(open('/var/lib/orion/firstboot.json')).get('wine_by'))" 2>/dev/null)"
 # "files", not "orion-files": the host knows the app by the id the registry gives it, and an id it
@@ -3022,7 +3022,10 @@ wine_source() {
   case "${WINE_BY:-}" in
     person) printf 'put there by a person answering the setup card (wine_by=person)' ;;
     default) printf 'put there by the setup%s own default, with nobody answering (wine_by=default)' "'" ;;
-    unattended) printf 'put there by a command line rather than the card (wine_by=unattended; %s)' "${WINE_OURCALL:-the harness made no such call}" ;;
+    command) printf 'put there by a command line rather than the card (wine_by=command; %s)' "${WINE_OURCALL:-the harness made no such call}" ;;
+    # A disc built before 2026-01-02 records the same fact under the old word, and a reader that
+    # dropped it would call those machines unattributed. The old name is named as the old name.
+    unattended) printf 'put there by a command line rather than the card (an older image recorded this as wine_by=unattended, now wine_by=command; %s)' "${WINE_OURCALL:-the harness made no such call}" ;;
     "") printf '' ;;
     *) printf 'the setup records wine_by=%s' "$WINE_BY" ;;
   esac

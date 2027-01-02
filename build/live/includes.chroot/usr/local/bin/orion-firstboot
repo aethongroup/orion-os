@@ -1775,7 +1775,13 @@ def main():
                 all((st.get("apps") or {}).get(i, {}).get("state") == "done" for i in wine_ids):
             log("wine: already on and every Windows program installed; nothing to do")
             return 0
-        st["wine_by"] = "unattended"
+        # "COMMAND", NOT "UNATTENDED". This word used to be "unattended", and on 2026-01-02 it
+        # fooled a reader into ordering a product change: "wine=yes by=unattended" reads like a
+        # background process deciding, when what it means is that a command line answered - in that
+        # case the install test's own --accept-wine call. A word that has to be explained by reading
+        # the code that wrote it is the wrong word. The three values now say who answered: person
+        # (the card), default (nobody), command (a caller).
+        st["wine_by"] = "command"
         if "--decline-wine" in sys.argv:
             st["wine"] = "no"
             st["done"] = True

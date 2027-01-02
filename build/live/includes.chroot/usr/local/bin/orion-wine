@@ -13,30 +13,96 @@
 # package's own association still in place, a machine where ours is missing still opens the file -
 # and would read as working. The log is what makes that visible instead of silent.
 #
-# WHAT IT DOES NOT DO. It does not install Wine, download anything, or guess a path. With no wine on
-# the machine it says so in the log and exits; the desktop is not left waiting on a program that
-# will never appear.
+# THE OFFER, AT THE MOMENT OF NEED. Until 2026-12-31 a person who double-clicked a Windows program
+# on a machine without Windows support got a dialog telling them to go and turn it on somewhere
+# else. That is the moment they wanted the program, and it is the moment to offer it - with what it
+# will do and what it costs in front of them, and nothing installed until they say yes. The cost is
+# measured here, from apt, at the moment of asking; if apt cannot answer, the last measured figure
+# is used and the sentence says it is an estimate rather than a measurement.
+#
+# WHAT IT STILL DOES NOT DO. It does not install Wine without an answer, does not download anything
+# for the first boot's list, and does not guess a path. A person who says no gets their machine
+# unchanged and a line in the log saying they were asked and declined.
 set -u
-LOG=/tmp/orion-wine-launch.log
+# The log and the control program can be pointed elsewhere so the row that judges this file can run
+# it against stubs instead of a machine: a launcher whose branches are only exercised by hand is a
+# launcher whose branches are not exercised.
+LOG="${ORION_WINE_LOG:-/tmp/orion-wine-launch.log}"
+CTL="${ORION_WINE_CTL:-/usr/local/bin/orion-firstboot-ctl}"
 DOC="${1:-}"
 stamp() { date -u +%FT%TZ; }
 
 printf 'ORION_WINE_LAUNCH at=%s user=%s doc=%s handler=%s\n' \
   "$(stamp)" "$(id -un 2>/dev/null || echo '?')" "${DOC:-none}" "$0" >> "$LOG" 2>/dev/null || true
 
-WINE=""
-for c in /usr/bin/wine /usr/local/bin/wine /usr/bin/wine64 /usr/local/bin/wine64; do
-  [ -x "$c" ] && { WINE="$c"; break; }
-done
+find_wine() {
+  local c
+  # The row that judges this file has to be able to put a wine where it will be found, and it cannot
+  # write to /usr/bin. ORION_WINE_BIN is that seam; it is not a user-facing setting and nothing in
+  # the image sets it.
+  if [ -n "${ORION_WINE_BIN:-}" ] && [ -x "$ORION_WINE_BIN" ]; then printf '%s' "$ORION_WINE_BIN"; return 0; fi
+  for c in /usr/bin/wine /usr/local/bin/wine /usr/bin/wine64 /usr/local/bin/wine64; do
+    [ -x "$c" ] && { printf '%s' "$c"; return 0; }
+  done
+  return 1
+}
+
+# THE COST, MEASURED. apt --print-uris lists every package the install would fetch and its size in
+# bytes; the sum is what the person is agreeing to. It is asked as the desktop user, so it uses the
+# same package lists the install would use. The last measured figure (the proof image's own, 2026-12-31)
+# is the fallback, and the sentence says which of the two it is.
+wine_cost() {
+  local bytes
+  bytes="$(apt-get --print-uris --yes install wine wine64 wine32:i386 2>/dev/null \
+           | awk '$1 ~ /^'"'"'/ && $3 ~ /^[0-9]+$/ { s += $3 } END { if (s > 0) printf "%d", s }')"
+  if [ -n "${bytes:-}" ]; then
+    if [ "$bytes" -ge 1073741824 ]; then
+      printf 'about %s GB' "$(awk -v b="$bytes" 'BEGIN{printf "%.1f", b/1073741824}')"
+    else
+      printf 'about %s MB' "$(awk -v b="$bytes" 'BEGIN{printf "%d", b/1048576}')"
+    fi
+  else
+    printf 'about 1 GB (last measured; apt could not answer just now)'
+  fi
+}
+
+WINE="$(find_wine || true)"
 if [ -z "$WINE" ]; then
-  printf 'ORION_WINE_LAUNCH_NOWINE at=%s doc=%s why=no wine on this machine\n' \
-    "$(stamp)" "${DOC:-none}" >> "$LOG" 2>/dev/null || true
-  # A person who double-clicked something deserves to be told, not left looking at nothing.
+  COST="$(wine_cost)"
+  printf 'ORION_WINE_LAUNCH_NOWINE at=%s doc=%s cost=%s why=no wine on this machine\n' \
+    "$(stamp)" "${DOC:-none}" "$COST" >> "$LOG" 2>/dev/null || true
+  ASKED=no; ANSWERED=no
   if command -v zenity >/dev/null 2>&1; then
-    zenity --error --no-wrap --title "ORION" \
-      --text "Windows support is not installed on this machine, so this program cannot run. Turn it on from the desktop, then open the file again." >/dev/null 2>&1 || true
+    ASKED=yes
+    if zenity --question --no-wrap --title "ORION" \
+      --ok-label "Install and open" --cancel-label "Not now" \
+      --text "This is a Windows program.
+
+ORION can run it, but Windows support (Wine) is not installed on this machine.
+
+Installing it takes $COST of disk. It stays installed for next time, and Settings can remove it.
+
+Install Windows support now and open this program?" >/dev/null 2>&1; then
+      ANSWERED=yes
+    fi
   elif command -v notify-send >/dev/null 2>&1; then
-    notify-send "ORION" "Windows support is not installed, so this program cannot run." >/dev/null 2>&1 || true
+    notify-send "ORION" "This is a Windows program. Windows support is not installed; open Settings to add it." >/dev/null 2>&1 || true
+  fi
+  if [ "$ASKED" = yes ] && [ "$ANSWERED" = yes ]; then
+    printf 'ORION_WINE_ONDEMAND at=%s doc=%s answer=yes cost=%s\n' "$(stamp)" "${DOC:-none}" "$COST" >> "$LOG" 2>/dev/null || true
+    # The install is the same one the setup card uses, through the same root-only control program;
+    # what is new is that it records a PERSON as the source, because a person answered here.
+    if sudo -n "$CTL" wine-on-demand >>"$LOG" 2>&1; then
+      WINE="$(find_wine || true)"
+      if [ -n "$WINE" ]; then exec "$WINE" "$@"; fi
+      printf 'ORION_WINE_ONDEMAND_NOWINE at=%s why=the install answered ok and no wine is on PATH\n' "$(stamp)" >> "$LOG" 2>/dev/null || true
+    else
+      printf 'ORION_WINE_ONDEMAND_FAILED at=%s why=the install refused; see /var/log/orion-firstboot.log\n' "$(stamp)" >> "$LOG" 2>/dev/null || true
+      command -v zenity >/dev/null 2>&1 && zenity --error --no-wrap --title "ORION" \
+        --text "Windows support could not be installed. The system log has the reason." >/dev/null 2>&1 || true
+    fi
+  elif [ "$ASKED" = yes ]; then
+    printf 'ORION_WINE_ONDEMAND at=%s doc=%s answer=no cost=%s\n' "$(stamp)" "${DOC:-none}" "$COST" >> "$LOG" 2>/dev/null || true
   fi
   exit 127
 fi

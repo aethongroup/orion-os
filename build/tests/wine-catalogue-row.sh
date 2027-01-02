@@ -78,10 +78,18 @@ awk '/^wine_source\(\) \{/{on=1} on{print} on && /^\}/{exit}' "$SRC" > "$TMP/src
 # shellcheck disable=SC1090
 . "$TMP/src.sh"
 
+OUT="$(WINE_BY=command WINE_OURCALL='this harness ran orion-firstboot --accept-wine in stage 4g' wine_source)"
+case "$OUT" in
+  *"wine_by=command"*"--accept-wine"*) pass "support switched on by a command line is named as such, with the harness's own call in the sentence: ${OUT}" ;;
+  *) fail "a command-line wine state did not name the harness's own call: [${OUT}]" ;;
+esac
+# AN OLDER IMAGE SAYS THE OLD WORD, AND THE READER MUST STILL READ IT. A disc built before the rename
+# records wine_by=unattended for the same fact; a reader that dropped that word would call those
+# machines unattributed, and unattributed is unproven.
 OUT="$(WINE_BY=unattended WINE_OURCALL='this harness ran orion-firstboot --accept-wine in stage 4g' wine_source)"
 case "$OUT" in
-  *"wine_by=unattended"*"--accept-wine"*) pass "support switched on by a command line is named as such, with the harness's own call in the sentence: ${OUT}" ;;
-  *) fail "an unattended wine state did not name the harness's own call: [${OUT}]" ;;
+  *"older image recorded this as wine_by=unattended"*"now wine_by=command"*) pass "an older image's wine_by=unattended is read, and named as the old word: ${OUT}" ;;
+  *) fail "an older image's wine_by=unattended was not read: [${OUT}]" ;;
 esac
 OUT="$(WINE_BY=person WINE_OURCALL='' wine_source)"
 case "$OUT" in

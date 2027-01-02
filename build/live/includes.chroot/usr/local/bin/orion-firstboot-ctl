@@ -220,10 +220,42 @@ case "${1:-}" in
     done
     ;;
   install-wine)
-    apt-get $APT_LOCK install -y -qq --no-install-recommends wine wine64 >> "$LOG" 2>&1 || die "install-wine"
+    # 32-BIT PROGRAMS ARE MOST WINDOWS PROGRAMS. wine64 alone answers "Bad EXE format" to every
+    # 32-bit PE file, and this install used to bring wine and wine64 only - so a machine could
+    # report Windows support installed and still refuse the program the person opened. wine32
+    # needs the i386 architecture enabled first, which is what the line above the install does.
+    dpkg --add-architecture i386 || die "install-wine arch"
+    apt-get $APT_LOCK update -qq >> "$LOG" 2>&1 || die "install-wine apt-update"
+    apt-get $APT_LOCK install -y -qq --no-install-recommends wine wine64 wine32:i386 >> "$LOG" 2>&1 || die "install-wine"
     # a .exe opens in Wine from now on: the association is already in the image,
     # it only needed the program behind it
     say ok install-wine
+    ;;
+  wine-on-demand)
+    # THE PERSON ASKED, AT THE MOMENT THEY OPENED A WINDOWS PROGRAM. Same packages as the setup
+    # card's install, and the difference is only in the record: this path writes wine_by=person
+    # with the reason, because a person answered a question about this machine rather than a
+    # default, a caller, or a background list deciding for them. The launcher
+    # (/usr/local/bin/orion-wine) asks first and calls this only on a yes.
+    dpkg --add-architecture i386 || die "wine-on-demand arch"
+    apt-get $APT_LOCK update -qq >> "$LOG" 2>&1 || die "wine-on-demand apt-update"
+    apt-get $APT_LOCK install -y -qq --no-install-recommends wine wine64 wine32:i386 >> "$LOG" 2>&1 || die "wine-on-demand"
+    python3 - >> "$LOG" 2>&1 <<'PYW'
+import json, os
+p = "/var/lib/orion/firstboot.json"
+try:
+    d = json.load(open(p, encoding="utf-8"))
+except Exception:
+    d = {}
+d["wine"] = "yes"
+d["wine_by"] = "person"
+d["wine_why"] = "a person opened a Windows program and said yes to installing Windows support"
+d.setdefault("phase", "complete")
+tmp = p + ".tmp"
+json.dump(d, open(tmp, "w", encoding="utf-8"), indent=1)
+os.replace(tmp, p)
+PYW
+    say ok wine-on-demand
     ;;
   *)
     die "unknown command: ${1:-}"
