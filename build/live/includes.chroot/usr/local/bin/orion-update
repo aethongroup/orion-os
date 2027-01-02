@@ -174,6 +174,69 @@ def check(channel=None, quiet=False):
             "installed": cur, "build": build, "dir": tmpdir, "base": base}
 
 
+def free_bytes(path):
+    """Bytes available to this user on the filesystem that holds path, or None if it cannot be read."""
+    probe = path
+    while probe and not os.path.exists(probe):
+        probe = os.path.dirname(probe)
+    if not probe:
+        probe = "/"
+    try:
+        st = os.statvfs(probe)
+        return st.f_bavail * st.f_frsize
+    except OSError:
+        return None
+
+
+def mb(n):
+    return "%d MB" % (n // (1024 * 1024))
+
+
+def space_sentence(need, free, where):
+    """What the update needs, what is free, and what is short - in the words a person can act on.
+
+    THE UPDATER USED TO DISCOVER THIS BY FAILING. Run 52775210203 (2026-12-30): the kernel row stopped
+    with "only 1560 MB free on the installed disk, and the update needs about 2500 MB" after the
+    attempt, which is the worst moment to learn it - the person watched an update fail and still had
+    to work out that something needed deleting. Measured before anything is fetched, the same numbers
+    are an instruction: how much is missing, and that deleting that much will let it through.
+    """
+    short = need - free
+    return ("the update needs %s in %s and this machine has %s free, so it is %s short - delete that "
+            "much and it will try again on its next run" % (mb(need), where, mb(free), mb(short)))
+
+
+def space_check(manifest, tmpdir):
+    """(True, '') when there is room for the update, (False, sentence) when there is not.
+
+    The bytes are needed twice: the archive as it is fetched, and what comes out of it in the staging
+    directory. The check counts both, because an updater that measures only the download fills the
+    disk while unpacking - which is the same failure one step later.
+    """
+    need = 0
+    for name in COMPONENTS:
+        comp = (manifest.get("components") or {}).get(name) or {}
+        try:
+            need += int(comp.get("size") or 0)
+        except (TypeError, ValueError):
+            pass
+    if need <= 0:
+        # A manifest that states no sizes cannot be checked, and saying so is not the same as passing:
+        # the update goes ahead, because refusing every manifest without sizes would refuse the
+        # channel itself, and the log says the check could not be made.
+        log("space: the manifest states no component sizes, so this update was not measured against "
+            "the free space before it started")
+        return True, ""
+    for where, path in (("the staging area", STAGE), ("its temporary directory", tmpdir)):
+        free = free_bytes(path)
+        if free is None:
+            log("space: %s could not be read, so this update was not measured against it" % where)
+            continue
+        if free < need * 2:
+            return False, space_sentence(need * 2, free, where)
+    return True, ""
+
+
 def stage(channel=None):
     res = check(channel, quiet=True)
     if res["state"] == "no-channel":
@@ -193,7 +256,13 @@ def stage(channel=None):
             log("refusing: the manifest offers a %s component; this updater never "
                 "installs a kernel or firmware" % name)
             return 1
+    # The last staging attempt is cleared first, so the space this machine is measured against is the
+    # space it will actually have, not the space an abandoned half-update is still holding.
     shutil.rmtree(STAGE, ignore_errors=True)
+    ok, why = space_check(m, tmpdir)
+    if not ok:
+        log("refusing: %s" % why)
+        return 1
     os.makedirs(STAGE, exist_ok=True)
     try:
         for name in COMPONENTS:
