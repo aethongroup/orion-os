@@ -1,8 +1,8 @@
 {
-  "generated_at": "2027-01-01T18:54:24Z",
-  "head_sha": "342adc3507c1910e5a507718a20db6f99eb2f8ed",
-  "run_id": "53171373282",
-  "run_url": "https://github.com/aethongroup/orion-os/actions/runs/53171373282",
+  "generated_at": "2027-01-02T13:20:12Z",
+  "head_sha": "cc851bb56e1cd68cae80c3617044e31f32907923",
+  "run_id": "53295865206",
+  "run_url": "https://github.com/aethongroup/orion-os/actions/runs/53295865206",
   "exit_code": 3,
   "verdict": "unmeasured",
   "green_exit_over_a_failed_claim": false,
@@ -13,46 +13,36 @@
   "host": {
     "kvm": "yes",
     "cores": "4",
-    "model": "AMD EPYC 9V74 80-Core Processor",
-    "boot_seconds": "75",
+    "model": "INTEL(R) XEON(R) PLATINUM 8573C",
+    "boot_seconds": "90",
     "timing_trustworthy": true,
     "timing_note": "this run measured on a host with KVM"
   },
   "claims": [
     {
-      "name": "state-arrival",
-      "verdict": "proven",
-      "detail": "the machine arrived: vm-state.gz is 14573019837 bytes, saved by unknown"
-    },
-    {
-      "name": "machine-state-fallback",
-      "verdict": "failed",
-      "detail": "this job fell back to a boot from zero because the restore did not answer, so every row below was measured on a machine booted from scratch and this run proves nothing about the restore path, whatever the install and the window say (the guest did not answer after restoring vm-state.gz (14573019837 bytes, saved by unknown) within 535s; the file read is NOT the file written (wrote unrecorded, read 0c92ee8bec48788116c91312c77c8713faf780659fda941f1d0918c8a5db4a9d); NOT the machine that was saved (this run started \"-accel kvm -cpu H ...[cut at 300, 313 more])"
-    },
-    {
       "name": "android-desktop",
       "verdict": "proven",
-      "detail": "the ISO boots to the ORBIT desktop: ORION_DESKTOP_READY reached the console after ~75s, and the frame at that moment has content"
+      "detail": "the ISO boots to the ORBIT desktop: ORION_DESKTOP_READY reached the console after ~90s, and the frame at that moment has content"
     },
     {
       "name": "machine-state",
       "verdict": "unmeasured",
-      "detail": "state-not-restored: the guest did not answer after restoring vm-state.gz (14573019837 bytes, saved by unknown) within 535s; the file read is NOT the file written (wrote unrecorded, read 0c92ee8bec48788116c91312c77c8713faf780659fda941f1d0918c8a5db4a9d); NOT the machine that was saved (this run started \"-accel kvm -cpu Haswell\", the save was \"unrecorded\" on host \"unrecorded\"); QEMU exited 1 after 535s, so the guest never got the chance to answer: this is a machine that refused the restore, not a guest that stayed silent; QEMU said: qemu-system-x86_64: error while loading state section id 2(ram) ; the console's last bytes were: ; this run boots from zero and pays the whole boot inside its own budget. No run in this tree's record has restored this machine: every committed proof record from 2026-12-23 (run 51416207086, the first to write this row) to 2027-01-01 (run 53118327297) reads it unmeasured, so read this as a path that has never answered here, not as a deadline this run happened to miss"
+      "detail": "state-not-restored: the boot job saved no machine state ({  \"saved\": false,  \"reason\": \"the state path is disabled until it can save and restore, and its absence is not a pass: the save has never completed (900s of monitor silence) and no run has ever restored a saved machine, so this run boots from zero and spends that budget on the boot instead\",  \"disabled\": true}); this run boots from zero and pays the whole boot inside its own budget. No run in this tree's record has restored this machine: every committed proof record from 2026-12-23 (run 51416207086, the first to write this row) to 2027-01-01 (run 53118327297) reads it unmeasured, so read this as a path that has never answered here, not as a deadline this run happened to miss"
     },
     {
       "name": "host-speed",
       "verdict": "proven",
-      "detail": "the machine runs the guest fast enough for the timing-sensitive paths (kvm=yes, 4 cores, AMD EPYC 9V74 80-Core Processor)"
+      "detail": "the machine runs the guest fast enough for the timing-sensitive paths (kvm=yes, 4 cores, INTEL(R) XEON(R) PLATINUM 8573C)"
     },
     {
       "name": "android-iso-identity",
       "verdict": "proven",
-      "detail": "which disc this run booted (orbit-os-0.9-amd64.iso, 4330174464 bytes, sha256 48ed70fcf0bd9fb64b2e73b40fbb6b7eb907178f91517f30d2d7827e7917a388, the hash that travelled with the build, from SHA256SUMS.txt beside it)"
+      "detail": "which disc this run booted (orbit-os-0.9-amd64.iso, 4330174464 bytes, sha256 6e56ab4fb7e560b38f38f17533ee693590052e0d962e3b6ff3adef79d64bb064, the hash that travelled with the build, from SHA256SUMS.txt beside it)"
     },
     {
       "name": "android-iso-origin",
       "verdict": "proven",
-      "detail": "this disc was built by this run, with the runtime staged (android_image=1) (built here by build/build.sh on 342adc3 of main)"
+      "detail": "this disc was built by this run, with the runtime staged (android_image=1) (built here by build/build.sh on cc851bb of main)"
     },
     {
       "name": "android-binder",
@@ -62,52 +52,57 @@
     {
       "name": "android-binder-device",
       "verdict": "proven",
-      "detail": "the driver loads and Android's device node appears (crw------- 1 18:32 /dev/binder)"
+      "detail": "the driver loads and Android's device node appears (crw------- 2 12:54 /dev/binder)"
     },
     {
       "name": "android-runtime-in-image",
       "verdict": "proven",
-      "detail": "the image carries the Android runtime's system images (system.img vendor.img )"
+      "detail": "the image carries the Android runtime's system images (2 imagees; system.img vendor.img )"
     },
     {
       "name": "android-logcat-boot",
-      "verdict": "unmeasured",
-      "detail": "Android's own log from boot was not captured because the capture never started (the root half wrote no logcatboot row), so what system_server said before it failed to register its service is not measured"
+      "verdict": "failed",
+      "detail": "Android's own log from boot was not captured: the capture holds text that is not logcat ([13:002:04] WayDroid container is STOPPED), so the tool that was asked for the log did not give it"
     },
     {
       "name": "android-vendor-audio-hal",
       "verdict": "unmeasured",
-      "detail": "whether the image carries a vendor audio HAL (the probe wrote no vendorhal row)"
+      "detail": "whether the image carries a vendor audio HAL (the row did not classify itself as present or absent: hal=unnmeasured could not read /vendor/bin/hw (exit 1): lxc-attach: waydroid: ../src/lxc/attach.c: get_attach_context: 406 Connection refused - Failed to get init pid; lxc-attach: waydroid: ../src/lxc/attach.c: lxc_attach: 1470 Connection refused - Failed  ...[cut at 200, 21 more]"
     },
     {
       "name": "android-waydroid-session",
       "verdict": "failed",
-      "detail": "waydroid's session is running on this machine (start exit 126: -bash: /usr/local/bin/orion-android: Permission denied/ :: compositor unread :: waydroid  :: root= :: home ls: cannot access '/home/orion/.local/share/waydroid/data':  No such file or directory/drwxr-xr-x 1 orion orion 80 Jan  1 18:32 /home/orion/.local/drwxr-xr-x 1 orion orion 60 Jan  1 18:33 /home/orion/.local/share/drwxr-xr-x 4 orion orion 48 Jan  1 17:18 /home/orion/.local/share/waydroid/ :: container unread)"
+      "detail": "waydroid's session is running on this machine (start exit 3: ORIONANDROID compositor ok weston on /run/user/1000/wayland-orion-android (pixman, runtime dir /run/user/1000)/ORIONANDROID session unknown the session was  not measured: the root half has not moved for 181s at phase 'container-start elapsed=0s': it is stuck, not slow/ :: compositor                explicitt sync: no/               color operations: no/               presentation clock: CLOCK_MONOTONIC_RAW, id 4/               presentation clock resolution: 0.000000001 s/[12:58:56.325] Loading module '/usr/lib/x86_64-linux-gnu/weston/kiosk-shell.so'/[12:58:56.331] Note: support foor the deprecated wl_shell interface is disabled. If a legacy client still needs it, it can be re-enabled by passing -Ddeprecated-wl-shell=true to Meson when building Weston./[... 27 earlier lines not shown]/ :: waydroid  :: rooot= :: home ls: cannot access '/home/orion/.local/share/waydroid/data': Noo such file or directory/drwxr-xr-x 1 orion orion 80 Jan  2 12:54 /home/orion/.local/drwxr-xr-x 1 orion orion 60 Jan  2 12:55 /home/orion/.local/share/drwxr-xr-x 4 orion orion 48 Jan  2 12:18 /home/orion/.local/share/waydroid/ :: container container facts journal rc=0  Starting waydroid-container.service - Waydroid Container... / Started waydroid-container.service - Waydroid Container."
     },
     {
       "name": "android-compositor-window",
       "verdict": "failed",
-      "detail": "the Android compositor's window is on ORBIT's desktop (no window line: unread)"
+      "detail": "the Android compositor's window is on ORBIT's desktop (no window line:                explicitt sync: no/               color operations: no/               presentation clock: CLOCK_MONOTONIC_RAW, id 4/               presentation clock resolution: 0.000000001 s/[12:58:56.325] Loading module '/usr/lib/x86_64-linux-gnu/weston/kiosk-shell.so'/[12:58:56.331] Note: support foor the deprecated wl_shell interface is disabled. If a legacy client still needs it, it can be re-enabled by passing -Ddeprecated-wl-shell=true to Meson when building Weston./[... 27 earlier lines not shown]/)"
     },
     {
       "name": "android-boot",
       "verdict": "unmeasured",
-      "detail": "Android finished booting inside the container (no boot row: the probe did not get that far; the probe ran at 2027-01-01T18:37:07Z)"
+      "detail": "Android finished booting inside the container (boot_completed=unread via no reader answered (getprop exit 1: lxc-attach: waydroid: ../src/lxc/attach.c: get_attach_contex ...[cut at 60, 50 more]; waydroid shell exit 0: [13:02:53] WayDroid container is STOPPED; property area: lxc-attach: waydroid ....[cut at 20, 89 more]); probe ran at 2027-01-02T13:02:53Z)"
     },
     {
       "name": "android-properties",
       "verdict": "unmeasured",
-      "detail": "Android's properties can be read inside the container (the container probe printed nothing)"
+      "detail": "Android's properties can be read inside the container (the probe could not reach the container: rc=1 lxc-attach: waydroid: ../src/lxc/attach.c: get_attachh_contex ...[cut at 60, 162 more])"
+    },
+    {
+      "name": "android-properties-selinux",
+      "verdict": "unmeasured",
+      "detail": "no SELinux denial stands between Android and its property area (dmesg was not read, so its silence says nothing: no avc denial in dmesg (rc=1))"
     },
     {
       "name": "android-platform-service",
-      "verdict": "unmeasured",
-      "detail": "Android registered waydroidplatform with its servicemanager (the container probe printed nothing)"
+      "verdict": "failed",
+      "detail": "Android registered waydroidplatform with its servicemanager (the list answered and the name is not in it: 2 names in all (waydroid said unread)) :: crash buffer: no abort names in the crash buffer (exit 1)"
     },
     {
       "name": "android-screen",
       "verdict": "failed",
-      "detail": "Android is running on screen inside ORBIT's desktop (no screen line: -bash: /usr/local/bin/orion-android: Permission denied/); boot at the probe: no boot row (probe ran at 2027-01-01T18:37:07Z)"
+      "detail": "Android is running on screen inside ORBIT's desktop (no screen line: ORIONANDROID compositor ok weston on /run/user/1000/wayland-orion-android (pixman, runtime dir /run/user/1000)/ORIONANDROID session unknown the session was  not measured: the root half has not moved for 181s at phase 'container-start elapsed=0s': it is stuck, not slow/); boot at the probe: boot_completed=unread via no reader answered (getprop exit 1: lxc-attach: waydroid: ../src/lxc/attach.c: get_attach_contex ...[cut at 60, 50 more]; waydroid shell exit 0: [13:02:53] WayDroid container is STOPPED; property area: lxc-attach: waydroid ....[cut at 20, 89 more]) (probe ran at 2027-01-02T13:02:53Z)"
     },
     {
       "name": "android-apk-in-image",
@@ -117,27 +112,22 @@
     {
       "name": "android-install",
       "verdict": "failed",
-      "detail": "a self-built APK installs into ORBIT's Android runtime (install exit 126: -bash: /usr/local/bin/orion-android: Permission denied/)"
+      "detail": "a self-built APK installs into ORBIT's Android runtime (install exit 1: ORIONANDROID install copy the APK was copied into the container at /data/local/tmp/ORION-Sample.apk (12926 bytes)/ORIONANDROID install namespace the instaaller's path is in the container namespace: /data/local/tmp/ORION-Sample.apk/ORIONANDROID install arg the installer was given /data/local/tmp/ORIO ...[cut at 300, 704 more] :: said: ORIONANDROID install said waydroid app install exited 0: [13:03:03] WayDroid session is stopped/ORIONANDDROID install fail the runtime installed nothing new (before=0 after=0 packages)/ORIONANDROID install fail the installer ran on /data/local/tmp/ORION-Sample.apk and did not install it (exit 1, no package= line in the answer): the installer ran as orion(1000) with XDG_RUNTIME_DIRR=/run/user/1000/ORIONANDROID install said waydroid app install exited 0: [13:03:03] WayDroid session is stopped/ORIONANDROID install fail the runtime installed nothing new (before=0 after=0 packages)/)"
     },
     {
       "name": "android-frame-a4-opened",
-      "verdict": "proven",
-      "detail": "a4-opened differs from a3-before (a3-before 0f569cff1276956b95cf328d295804d2b7237ac5e8a06a1ec7acf664a5f8d07b, a4-opened 7c952654b8cebf451d8655d757ef2e3a5000872d16c0ff618791fc0fd752e9dd), so the frame is a photograph of the app opened, which is what the launch above claims"
+      "verdict": "unmeasured",
+      "detail": "a4-opened differs from a3-before (a3-before 19871549cad51b4cd9b5ac3e6a4f4d7a496551bb71846820b8ab849e3a4eaefa, a4-opened 41ab3ff10bdd47093cc5dbf31a315eef9bc6b45f276da6fcaa7aee6d535d3709) - the pixels changed - but the app opening was not measured as having happened (launch exit 1), so this frame is not evidence of it and does not say what it shows"
     },
     {
       "name": "android-app-window",
       "verdict": "failed",
-      "detail": "a window of the app is mapped and focused in the Android runtime (launch exit 126: -bash: /usr/local/bin/orion-android: Permission denied/)"
+      "detail": "a window of the app is mapped and focused in the Android runtime (launch exit 1: ORIONANDROID compositor ok already up on /run/user/1000/wayland-orion-android/ORIONANDROID session unknown the session was not measured: the root half has noot moved for 245s at phase 'container-start elapsed=0s': it is stuck, not slow/ORIONANDROID launch fail package dev.orion.sample is not install ...[cut at 300, 166 more])"
     },
     {
       "name": "android-window",
       "verdict": "failed",
-      "detail": "the app is open in a window on ORBIT's desktop (launch said: -bash: /usr/local/bin/orion-android: Permission denied/; window list: nothing at no id)"
-    },
-    {
-      "name": "android-frame-a5-running",
-      "verdict": "proven",
-      "detail": "a5-running differs from a4-opened (a4-opened 7c952654b8cebf451d8655d757ef2e3a5000872d16c0ff618791fc0fd752e9dd, a5-running 357ad77c24879a980d0c92a3cfb04d4a1d0be6a0d4d51561713d10ff6d3c163c), so the frame is a photograph of the app still running, after the two log reads above"
+      "detail": "the app is open in a window on ORBIT's desktop (launch said: ORIONANDROID compositor ok already up on /run/user/1000/wayland-orion-android/ORIONANDROID session unknown the session was not measured: the root half has noot moved for 245s at phase 'container-start elapsed=0s': it is stuck, not slow/ORIONANDROID launch fail package dev.orion.sample is not install ...[cut at 300, 166 more]; window list: nothing at no id)"
     },
     {
       "name": "android-app-log",
@@ -150,9 +140,14 @@
       "detail": "the app's own code runs inside ORBIT (no moving counter: 'unread' then 'unread')"
     },
     {
+      "name": "android-frame-a5-running",
+      "verdict": "unmeasured",
+      "detail": "a5-running differs from a4-opened (a4-opened 41ab3ff10bdd47093cc5dbf31a315eef9bc6b45f276da6fcaa7aee6d535d3709, a5-running 6091caefd22e6e66ffe85f3e8b3ca5608e1b49d750f3a941985853d9a7d1eed3) - the pixels changed - but the app still running after the two log reads was not measured as having happened (no moving counter), so this frame is not evidence of it and does not say what it shows"
+    },
+    {
       "name": "harness",
       "verdict": "unmeasured",
-      "detail": "the harness could not measure this run (claims this run intends to write were never written: android-properties-selinux, line 1414)"
+      "detail": "the harness could not measure this run (claims this run intends to write were never written: state-arrival, line 1466)"
     }
   ],
   "frames": [
@@ -163,8 +158,8 @@
     "a4-opened.png",
     "a5-running.png"
   ],
+  "frames_url": "https://github.com/aethongroup/orion-os/releases/tag/proof-53295865206",
   "note": "written by build/android-proof.sh; the frames named here are attached to the release proof-<run_id> and also uploaded as the artifact android-proof",
   "known_gaps": [],
-  "known_gap_lines": {},
-  "frames_url_why": "the frames were not published: this step exited 3 because secrets.RELEASE_TOKEN is empty in orion-os, so there was no release identity to publish them with; they exist only as the android-proof artifact of this run"
+  "known_gap_lines": {}
 }
