@@ -3,7 +3,7 @@
 <head><meta name="color-scheme" content="dark">
 
 <meta charset="UTF-8">
-<meta name="build" content="v43f833b97d80">
+<meta name="build" content="v7ddb8b3c1f24">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
 <meta name="theme-color" content="#07040a">
 <style>/* PRISM paints its own dark from the first frame: no white or light flash between the
@@ -7489,8 +7489,13 @@ function capWords(){
        than as a cut strip. Above that height nothing changes: the footer keeps the sheet's own surface,
        so no band appears where the sheet already fits. */
     '@media (min-width:641px){#xbox{max-height:calc(100dvh - 24px);overflow-y:auto}}',
+    /* The merged settings card is taller than the four blocks it replaced on a phone, and the phone sheet
+       stopped at 78dvh: at 390x693 the content came to 543 against a 539 viewport, so the sticky action
+       footer pinned itself over the second and third rows with 4px of scroll to reveal them. 86dvh gives
+       the sheet the room the merged card needs and leaves the footer where it was. */
+    '@media (max-width:640px){#xbox{max-height:86dvh}}',
     '@media (min-width:641px) and (max-height:740px){#xbox .desk-acts{position:sticky;bottom:0;z-index:3;margin-top:10px;padding:10px 0 2px;background:var(--panel2);border-top:1px solid var(--line)}}',
-    '#desk{display:flex;flex-direction:column;gap:10px}',
+    '#desk{display:flex;flex-direction:column;gap:7px}',
     '.desk-file{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px;color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;border-bottom:1px solid var(--line);padding-bottom:7px}',
     /* A monospace stack breaks the Arabic joins, so the Arabic face takes the file name instead. This is
        its own array entry, not a second line inside the entry above: a raw newline inside a single-quoted
@@ -7509,7 +7514,29 @@ function capWords(){
     '.desk-row{display:flex;gap:6px}',
     '#xbox .desk-row button{flex:1;min-height:34px;font-size:12px}',
     '.desk-note{font-size:11px;color:var(--dim);line-height:1.45}',
-    '.desk-split{margin-top:14px;padding-top:12px;border-top:1px solid var(--line)}',
+    /* One surface for the settings. The blocks used to be four separate things with 10px of sheet between
+       them, which read as unrelated sections; inside one card a hairline separates them and the settings
+       read as one decision. Split is not in this card: it makes several files and its button lives with the
+       other actions. */
+    '.desk-set{display:flex;flex-direction:column;border:1px solid var(--line);border-radius:14px;background:rgba(255,255,255,.04);overflow:hidden}',
+    '.desk-set>.dset{padding:8px 12px}',
+    '.desk-set>.dset+.dset{border-top:1px solid var(--line)}',
+    '.desk-set>.dset .desk-lab{margin-bottom:5px}',
+    '.desk-set .desk-est{margin-top:5px}',
+    '.desk-set .desk-note{margin-top:5px}',
+    'html[data-theme=light] .desk-set{background:rgba(20,24,70,.04)}',
+    /* Lift on every button in the sheet: the surface stands on a 3px edge with a shadow under it and drops
+       onto that edge when pressed, losing the shadow. Depth only - every fill, border, radius and label
+       colour stays exactly as it was, so this is the same sheet with real buttons. */
+    '#xbox #desk button{box-shadow:0 3px 0 rgba(0,0,0,.5),0 6px 12px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,255,255,.16);transition:transform .07s ease,box-shadow .07s ease}',
+    '#xbox #desk button:active{transform:translateY(3px);box-shadow:0 0 0 rgba(0,0,0,.5),0 1px 2px rgba(0,0,0,.3),inset 0 1px 0 rgba(255,255,255,.08)}',
+    '#xbox #desk button:disabled{box-shadow:0 1px 0 rgba(0,0,0,.35),inset 0 1px 0 rgba(255,255,255,.08);transform:none}',
+    '#xbox #desk .desk-bar{box-shadow:0 3px 0 rgba(0,0,0,.55),0 8px 18px rgba(255,45,149,.28),inset 0 1px 0 rgba(255,255,255,.42)}',
+    '#xbox #desk .desk-bar:active{box-shadow:0 0 0 rgba(0,0,0,.55),0 1px 2px rgba(0,0,0,.3),inset 0 1px 0 rgba(255,255,255,.25)}',
+    '#xbox #desk .desk-tile.on,#xbox #desk .desk-chips button.on{box-shadow:0 3px 0 rgba(0,0,0,.5),0 6px 14px rgba(255,45,149,.22),inset 0 1px 0 rgba(255,255,255,.28)}',
+    /* The split row is the first row of the action block. Its old top rule and 14px of margin were what
+       separated it from the settings above; the card now does that, so they only pushed the actions down. */
+    '.desk-split{margin-top:0;padding-top:0;border-top:0}',
     '.desk-split .desk-row{align-items:center;gap:8px}',
     '.desk-split input{width:84px;min-height:34px;text-align:right;font-variant-numeric:tabular-nums;background:transparent;color:var(--fg);border:1px solid var(--line);padding:0 8px;font-size:14px}',
     '.desk-split .desk-unit{font-size:11px;color:var(--dim)}',
@@ -7723,10 +7750,21 @@ function capWords(){
     file.className = "desk-file";
     desk.appendChild(file);
 
+    /* The sheet's settings are one surface, not four stacked blocks. Format, quality and resolution all
+       describe the same file this export will be, so they live inside one card and are separated by
+       hairlines instead of by gaps. Each row carries its own consequence: the format's note sits under the
+       formats, the frame size and length sit under the resolution they come from. Split is not in the card -
+       it makes several files and carries its own button, so it stays with the actions. */
+    var set = D.createElement("div");
+    set.className = "desk-set";
+    var rF = D.createElement("div"); rF.className = "dset";
+    var rQ = D.createElement("div"); rQ.className = "dset";
+    var rS = D.createElement("div"); rS.className = "dset";
+
     var labF = D.createElement("div");
     labF.className = "desk-lab";
     labF.textContent = T2("expFormat");
-    desk.appendChild(labF);
+    rF.appendChild(labF);
 
     var grid = D.createElement("div");
     grid.className = "desk-grid";
@@ -7740,12 +7778,12 @@ function capWords(){
       tiles.push([t, f[0]]);
       grid.appendChild(t);
     });
-    desk.appendChild(grid);
+    rF.appendChild(grid);
 
     var labQ = D.createElement("div");
     labQ.className = "desk-lab";
     labQ.textContent = T2("expQuality");
-    desk.appendChild(labQ);
+    rQ.appendChild(labQ);
 
     var chipsQ = D.createElement("div");
     chipsQ.className = "desk-chips";
@@ -7758,12 +7796,12 @@ function capWords(){
       qBtns.push([b, q[0]]);
       chipsQ.appendChild(b);
     });
-    desk.appendChild(chipsQ);
+    rQ.appendChild(chipsQ);
 
     var labS = D.createElement("div");
     labS.className = "desk-lab";
     labS.textContent = T2("expScale");
-    desk.appendChild(labS);
+    rS.appendChild(labS);
 
     var chipsS = D.createElement("div");
     chipsS.className = "desk-chips";
@@ -7776,15 +7814,20 @@ function capWords(){
       sBtns.push([b, s[0]]);
       chipsS.appendChild(b);
     });
-    desk.appendChild(chipsS);
+    rS.appendChild(chipsS);
 
     var est = D.createElement("div");
     est.className = "desk-est";
-    desk.appendChild(est);
+    rS.appendChild(est);
 
     var note = D.createElement("div");
     note.className = "desk-note";
-    desk.appendChild(note);
+    rF.appendChild(note);
+
+    set.appendChild(rF);
+    set.appendChild(rQ);
+    set.appendChild(rS);
+    desk.appendChild(set);
 
     /* Split: one real MP4 per part, cut on the same encoder as a normal export. */
     var spBox = D.createElement("div");

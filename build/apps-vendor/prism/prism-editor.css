@@ -279,3 +279,44 @@ html body #timeline .tlabel button { width: 18px; min-width: 18px; height: 18px;
   border-top: 2px solid currentColor; border-right: 2px solid currentColor; transform: rotate(45deg);
   color: var(--acc2, var(--acc, #e04bd8)); opacity: .85; }
 .pe-hint.pe-left i { transform: rotate(-135deg); margin-inline-end: 0; margin-inline-start: 5px; }
+
+/* ---- nested sections: the strip that names the members of the section that is open ---- */
+.pe-strip { display: flex; align-items: center; gap: 6px; padding: 8px 10px; overflow-x: auto;
+  border-bottom: 1px solid var(--line); background: var(--panel); }
+.pe-strip button { display: inline-flex; align-items: center; gap: 6px; min-height: 34px; padding: 5px 12px;
+  border-radius: 11px; border: 1px solid var(--line); background: rgba(255,255,255,.06);
+  color: var(--dim); font-size: 12px; font-weight: 700; flex: 0 0 auto; }
+.pe-strip button .mi { display: inline-flex; align-items: center; }
+.pe-strip button .mi svg { width: 14px; height: 14px; display: block; }
+.pe-strip button.on { color: var(--txt); border-color: var(--acc1);
+  background: linear-gradient(180deg, rgba(255,45,149,.22), rgba(255,138,61,.12)); }
+html[data-theme=light] .pe-strip button { background: rgba(20,24,70,.05); }
+#bcm > .pe-strip { border: 1px solid var(--line); border-radius: 12px; margin: 8px 10px; }
+#recm .box > .pe-strip { border: 1px solid var(--line); border-radius: 12px; margin: 0 0 10px; justify-content: center; }
+
+/* Lift on the rail and on the strip: the surface stands on a 2px edge with a shadow under it and drops
+   onto that edge when pressed, losing the shadow. The rail keeps its own colours and its active mark. */
+#modeBar button, .pe-strip button { box-shadow: 0 2px 0 rgba(0,0,0,.30), 0 3px 7px rgba(0,0,0,.18), inset 0 1px 0 rgba(255,255,255,.14);
+  transition: transform .07s ease, box-shadow .07s ease; }
+#modeBar button:active, .pe-strip button:active { transform: translateY(2px);
+  box-shadow: 0 0 0 rgba(0,0,0,.30), inset 0 1px 0 rgba(255,255,255,.08); }
+#app > #modeBar.pe-chips button:not(.on) { box-shadow: 0 2px 0 rgba(0,0,0,.30), 0 3px 7px rgba(0,0,0,.18), inset 0 1px 0 rgba(255,255,255,.14); }
+
+/* The strip takes its own row under the top bar, so the section's members are named in one line across the
+   screen rather than pushed into the rail, where four members would have rebuilt the seven rows the merge
+   just removed. */
+@media (min-width:1000px) {
+  #app { grid-template-rows: auto auto minmax(0, 1fr) auto;
+    grid-template-areas: "top top top" "strip strip strip" "lib center insp" "tl tl tl"; }
+  #app > .pe-strip { grid-area: strip; border: 1px solid var(--line); border-radius: 12px; padding: 6px 8px; }
+}
+@media (max-width:620px) {
+  #app > .pe-strip { flex-wrap: wrap; padding: 6px 8px; border: 1px solid var(--line); border-radius: 12px; }
+}
+
+/* With seven sections the rail's labels had to be 9.5px to fit an 87px cell. Three sections leave the same
+   87px cell holding one short word, so the label comes up to 12px and drops the .14em tracking, which was
+   widening Arabic without helping it. The phone chips go the same way: three cells of 123px instead of seven
+   of 51px. Both are checked against the cell, not guessed - see the measurement in the report. */
+#modeBar button .ml { font-size: 13px; letter-spacing: 0; text-transform: none; }
+#app > #modeBar.pe-chips button .ml { font-size: 13px; letter-spacing: 0; text-transform: none; }

@@ -1,0 +1,11 @@
+/* The colour row above the wallpaper chips. Sized and spaced with the chips it sits beside, and coloured
+   from the shell's own tokens, so it belongs to whatever theme is running rather than carrying a look of
+   its own. The swatch is the control: the colour is the label, so there is no text to translate. */
+.accent-row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:10px 0 14px}
+.accent-row .accent-swatch{width:26px;height:26px;min-width:26px;border-radius:50%;padding:0;cursor:pointer;
+  border:1px solid var(--line,rgba(255,255,255,.18));box-shadow:0 0 0 0 transparent;
+  transition:box-shadow .14s ease,transform .14s ease}
+.accent-row .accent-swatch:hover{transform:scale(1.08)}
+.accent-row .accent-swatch:focus-visible{outline:none;box-shadow:0 0 0 2px var(--text,#dbeeff)}
+.accent-row .accent-swatch.cur{box-shadow:0 0 0 2px var(--panel-solid,#070b16),0 0 0 4px var(--accent,#10b981)}
+html[dir="rtl"] .accent-row{direction:ltr}

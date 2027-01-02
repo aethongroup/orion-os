@@ -388,6 +388,15 @@
       ['cinematic', '\u25b7', '\u0633\u064a\u0646\u0645\u0627\u0626\u064a', 'Cinema', function () { mode('record'); }],
       ['board', '\u2302', '\u0644\u0648\u062d\u0629', 'Board', function () { mode('photo'); }]
     ];
+    /* SECTIONS NEST. The rail used to stand seven workspaces side by side, three of which are doors into
+       the editor's own panel rather than workspaces of their own. They are the editor's tools, so they now
+       live inside it: the rail carries three sections, and the section that is open names its members on a
+       strip at its top. Nothing is removed - every workspace is still one press away, one level in. */
+    var GROUPS = [
+      ['edit', '\u062a\u062d\u0631\u064a\u0631', 'Edit', ['edit', 'library', 'grading', 'audio']],
+      ['broadcast', '\u0628\u062b', 'Broadcast', ['broadcast', 'cinematic']],
+      ['board', '\u0644\u0648\u062d\u0629', 'Board', ['board']]
+    ];
     var modeBar = document.getElementById('modeBar');
 
     function mode(m) { try { if (typeof window.setMode === 'function') window.setMode(m); } catch (e) { } }
@@ -405,19 +414,100 @@
 
     watchRows();
 
+    function railItem(id) { for (var i = 0; i < RAIL.length; i++) if (RAIL[i][0] === id) return RAIL[i]; return null; }
+
+    function stripFor(gid, activeId) {
+      var g = null;
+      for (var i = 0; i < GROUPS.length; i++) if (GROUPS[i][0] === gid) g = GROUPS[i];
+      if (!g || g[3].length < 2) return null;
+      var d = el('div', 'pe-strip');
+      d.setAttribute('data-grp', gid);
+      g[3].forEach(function (id) {
+        var it = railItem(id);
+        if (!it) return;
+        /* the section's own name is not repeated in its strip at either width: the rail already carries it
+           and lights it, and a word lit in two places on one screen reads as a defect however the two
+           rows are arranged. The strip is its members, and it starts at its first member. */
+        if (id === gid) return;
+        var b = el('button');
+        b.type = 'button';
+        b.setAttribute('data-strip', id);
+        b.innerHTML = '<i class="mi" aria-hidden="true">' + icon(id) + '</i><span class="ml">' + t(it[2], it[3]) + '</span>';
+        b.setAttribute('aria-label', t(it[2], it[3]));
+        if (id === activeId) b.classList.add('on');
+        b.addEventListener('click', function () {
+          d.querySelectorAll('button').forEach(function (x) { x.classList.remove('on'); });
+          b.classList.add('on');
+          it[4]();
+        });
+        d.appendChild(b);
+      });
+      return d;
+    }
+
+    /* The strip is put where the section it belongs to actually is: under the top bar for the editor, and
+       inside the overlay for a section that opens one, because an overlay covers the app. */
+    function placeStrip(gid) {
+      var old = document.querySelectorAll('#app > .pe-strip');
+      for (var i = 0; i < old.length; i++) old[i].parentNode.removeChild(old[i]);
+      var s2 = stripFor(gid, gid);
+      var tb = document.getElementById('topbar');
+      if (!s2) return;
+      var appEl = document.getElementById('app');
+      /* on the phone the rail sits inside #app as a row of chips, so the strip goes directly under it:
+         the sections first, then the members of the open one. */
+      if (appEl && modeBar && modeBar.parentNode === appEl) appEl.insertBefore(s2, modeBar.nextSibling);
+      else if (appEl && tb) appEl.insertBefore(s2, tb.nextSibling);
+      else if (appEl) appEl.insertBefore(s2, appEl.firstChild);
+    }
+
+    function markRail(gid) {
+      if (!modeBar) return;
+      var bs = modeBar.querySelectorAll('button');
+      for (var i = 0; i < bs.length; i++) bs[i].classList.toggle('on', bs[i].getAttribute('data-rail') === gid);
+    }
+
+    function stripIntoOverlays() {
+      var ph = document.getElementById('photom');
+      if (ph && ph.classList.contains('open')) markRail('board');
+      var bc = document.getElementById('bcm');
+      if (bc && bc.classList.contains('open')) markRail('broadcast');
+      var rc = document.getElementById('recm');
+      if (rc && rc.classList.contains('open')) markRail('broadcast');
+      var hosts = [['bcm', 'broadcast', 'broadcast'], ['recm', 'broadcast', 'cinematic']];
+      hosts.forEach(function (h) {
+        var ov = document.getElementById(h[0]);
+        if (!ov || !ov.classList.contains('open') || ov.querySelector('.pe-strip')) return;
+        var st = stripFor(h[1], h[2]);
+        if (!st) return;
+        if (h[0] === 'recm') {
+          var box = ov.querySelector('.box');
+          var h2 = box ? box.querySelector('h2') : null;
+          if (h2) box.insertBefore(st, h2.nextSibling);
+          else if (box) box.insertBefore(st, box.firstChild);
+        } else {
+          var head = ov.querySelector('#psHead');
+          if (head && head.parentNode === ov) ov.insertBefore(st, head.nextSibling);
+          else ov.insertBefore(st, ov.firstChild);
+        }
+      });
+    }
+
     function buildRail() {
       if (!modeBar) return;
       modeBar.innerHTML = '';
-      RAIL.forEach(function (r) {
+      GROUPS.forEach(function (g) {
         var b = el('button');
         b.type = 'button';
-        b.setAttribute('data-rail', r[0]);
-        b.innerHTML = '<i class="mi" aria-hidden="true">' + icon(r[0]) + '</i><span class="ml">' + t(r[2], r[3]) + '</span>';
-        b.setAttribute('aria-label', t(r[2], r[3]));
+        b.setAttribute('data-rail', g[0]);
+        b.innerHTML = '<i class="mi" aria-hidden="true">' + icon(g[0]) + '</i><span class="ml">' + t(g[1], g[2]) + '</span>';
+        b.setAttribute('aria-label', t(g[1], g[2]));
         b.addEventListener('click', function () {
           modeBar.querySelectorAll('button').forEach(function (x) { x.classList.remove('on'); });
           b.classList.add('on');
-          r[4]();
+          var first = railItem(g[3][0]);
+          if (first) first[4]();
+          placeStrip(g[0]);
         });
         modeBar.appendChild(b);
       });
@@ -795,6 +885,15 @@
     deskDefault();
     buildRail();
     placeRail();
+    placeStrip('edit');
+    try {
+      new MutationObserver(function (ms) {
+        for (var i = 0; i < ms.length; i++) {
+          var tg = ms[i].target;
+          if (tg && (tg.id === 'bcm' || tg.id === 'recm' || tg.id === 'photom')) { stripIntoOverlays(); return; }
+        }
+      }).observe(document.body, { subtree: true, attributes: true, attributeFilter: ['class'] });
+    } catch (e) { }
     ensureRows();
     setTimeout(buildDemo, 900);
     window.__PE__ = { renderLib: renderLib, openSheet: openSheet, closeSheet: closeSheet };

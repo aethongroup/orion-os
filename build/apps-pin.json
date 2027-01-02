@@ -2,13 +2,13 @@
  "aethon": {
   "build_identity": {
    "kind": "meta-build",
-   "value": "71704e97ec08"
+   "value": "3459d11e019d"
   },
   "bytes": 2039158,
   "files": 72,
   "live": "https://aethongroup.pages.dev",
-  "payload_sha256": "0f2df9cafa1ca6501d83abacf9e5a00fbc8e3b71b021c8ad24a5c0086d817f21",
-  "pinned_at": "2027-01-01 15:59 UTC",
+  "payload_sha256": "e786b8dd7aac0ae08b69f81477dabc2929bde70fc751589e303a26d237e9108d",
+  "pinned_at": "2027-01-02 09:59 UTC",
   "source": {
    "head": "f50f2a0d46af1ed7fd327b51730d1bf711fc8551",
    "head_at": "2026-12-27T07:17:10Z",
@@ -20,13 +20,13 @@
  "cortex": {
   "build_identity": {
    "kind": "meta-build",
-   "value": "20270101183819"
+   "value": "v0d7679fa9750"
   },
-  "bytes": 2021732,
-  "files": 23,
+  "bytes": 2494279,
+  "files": 34,
   "live": "https://cortex-datum.pages.dev",
-  "payload_sha256": "0e7b6ecb6d26cb7f6b4a8c8c767a405eda0a8edafbffdc41bad1fc717bc5874e",
-  "pinned_at": "2027-01-01 22:07 UTC",
+  "payload_sha256": "049ab325c3a84d9ec151f2d01b881b912ddf3198cd89808415dd89f45c300863",
+  "pinned_at": "2027-01-02 09:59 UTC",
   "source": {
    "head": null,
    "path": "public",
@@ -94,8 +94,8 @@
   "payload_sha256": "fdc2602e570af5e7542e42f737963abcb71d4dca54a369cf9758aa7126c3784c",
   "pinned_at": "2026-12-30 17:14 UTC",
   "source": {
-   "head": "d86541bf8cab69b21cfb3362a77b0e31cd2aa664",
-   "head_at": "2026-12-30T21:39:37Z",
+   "head": "573fdabbc9973711bb583ede0086340c78cbcf5a",
+   "head_at": "2027-01-02T08:08:30Z",
    "path": "ident-console",
    "read": "github api",
    "repo": "aethongroup/aethon-desktop"
@@ -121,13 +121,13 @@
  "prism": {
   "build_identity": {
    "kind": "meta-build",
-   "value": "v43f833b97d80"
+   "value": "v7ddb8b3c1f24"
   },
-  "bytes": 2841540,
+  "bytes": 2853096,
   "files": 77,
   "live": "https://prism-axd.pages.dev",
-  "payload_sha256": "f754fe7542eddaf4c7376e788c2acf614398ab12b3108cc070a16c532b2505d6",
-  "pinned_at": "2027-01-01 22:07 UTC",
+  "payload_sha256": "15eb664670763c3cd585bf86eb5d3f0541cafba4dd3effa958534011e96e74a4",
+  "pinned_at": "2027-01-02 09:59 UTC",
   "source": {
    "head": "00908e960ea7a139f0ccf58b43bac8bbbddb51c5",
    "head_at": "2026-12-30T01:31:05Z",
