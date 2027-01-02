@@ -2928,6 +2928,19 @@ run_step filesopen 900 <<'EOS'
 ANS="$(python3 - <<'PY2'
 import json, os, socket
 p = os.environ.get("ORION_HOST_SOCK") or "/run/user/1000/orion-host.sock"
+# THE PATH IS CONSTRUCTED HERE, SO THE FAILURE MUST CARRY IT. A unix-socket connect raises
+# FileNotFoundError with no filename in it - Python has none to give, because the path is not a
+# file it opened - so run 52775210203 printed "FileNotFoundError: [Errno 2] No such file or
+# directory" and the path it could not reach was nowhere in the log. The message is built from
+# what this code knows rather than from what the exception happens to carry.
+# AND THE SOCKET'S OWN STATE IS PRINTED BEFORE THE ATTEMPT, not after it: a diagnostic that only
+# prints on the success path is absent exactly when it is needed.
+print("SESSION_SOCKET=%s %s" % ("present" if os.path.exists(p) else "missing", p))
+try:
+    _st = os.stat(p)
+    print("SESSION_SOCKET_LS=mode=%o size=%d" % (_st.st_mode, _st.st_size))
+except OSError as _exc:
+    print("SESSION_SOCKET_LS=cannot stat %s: %s" % (p, _exc))
 try:
     c = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM); c.settimeout(5); c.connect(p)
     c.sendall(b'{"cmd":"session","app":"files"}\n')
@@ -2938,12 +2951,12 @@ try:
         raw += chunk
     print(raw.split(b"\n",1)[0].decode("utf-8","replace"))
 except Exception as exc:
-    print(json.dumps({"ok": False, "error": "%s: %s" % (type(exc).__name__, exc)}))
+    print(json.dumps({"ok": False, "error": "cannot connect to %s: %s: %s" % (p, type(exc).__name__, exc)}))
 PY2
 )"
 TOK="$(printf '%s' "$ANS" | python3 -c 'import json,sys;print(json.loads(sys.stdin.read() or "{}").get("token",""))' 2>/dev/null)"
 echo "SESSION_ANSWER=$(printf '%s' "$ANS" | head -c 300)"
-echo "SESSION_SOCKET=$([ -S /run/user/1000/orion-host.sock ] && echo present || echo missing) $(ls -l /run/user/1000/orion-host.sock 2>&1 | head -c 120)"
+echo "SESSION_SOCKET_SHELL=$([ -S /run/user/1000/orion-host.sock ] && echo present || echo missing) $(ls -l /run/user/1000/orion-host.sock 2>&1 | head -c 120)"
 echo "SHELL_SOCKET_LINE=$(grep -o 'host-socket=[^ ]*' /var/log/orion-shell.log 2>/dev/null | tail -1)"
 echo "SESSION_HTTP=$(curl -s -o /dev/null -w '%{http_code}' --max-time 10 http://127.0.0.1:8770/api/session)"
 echo "TOKEN=${TOK:+minted}"
