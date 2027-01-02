@@ -969,7 +969,15 @@ WDSESSLOG="$(ask AWDSESS 'echo "AWDSESS_${TAG}=$(tr "\n" "|" < /tmp/orion-androi
 # missing module from a container that started and died. Run 51416207086 recorded "lxc-attach: waydroid: ...
 # 406 Connection refused - Failed to get init pid" and stopped there, which named the symptom and not the cause.
 ask CFACTS 'sudo -n /usr/local/bin/orion-androidd run containerfacts; echo "CFACTS_${TAG}=asked"' >/dev/null
-CFACTS_ROW="$(grep -a -o 'container facts .*' "$LOG" 2>/dev/null | tail -5 | tr '\n' '|' | cutd 1400)"
+# THE ROWS THAT DECIDE THINGS, NOT THE LAST FIVE. This took `tail -5`, so run 53295865206 published the
+# container's journal and its home listing and dropped pid1 and devnodes - the two rows that answer "is
+# there an init inside the container" and "is binder a device in that namespace", which are the first
+# questions anyone asks of a session stuck at container-start. An instrument that holds an answer and
+# does not show it is the fault this lane keeps finding. The count is printed with them, so a reader
+# knows how many rows were not quoted rather than assuming five is all there was.
+CFACTS_ALL="$(grep -a -c 'container facts ' "$LOG" 2>/dev/null || true)"
+CFACTS_ROW="$(grep -a -o 'container facts \(pid1\|devnodes\|journal\|datatree\|identity\|whereami\|owners\|systemwhere\|properties\|datahost\) .*' "$LOG" 2>/dev/null | head -10 | tr '\n' '|' | cutd 1400)"
+CFACTS_ROW="${CFACTS_ROW}[${CFACTS_ALL:-0} container row(s) in all]"
 shot /tmp/shots-android/a2-session.ppm
 # The three rows the start can produce, read from the file the program writes them to. Asking
 # for them with a shell string through the console is what lost boot_completed and the process
