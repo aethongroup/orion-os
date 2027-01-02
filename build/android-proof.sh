@@ -36,6 +36,17 @@ STAGE="${ORION_PROOF_STAGE:-all}"
 STATE_FILE="${ORION_STATE_FILE:-/tmp/android-vm-state.gz}"
 STATE_META="${ORION_STATE_META:-/tmp/android-vm-state.json}"
 STATE_REASON="${ORION_STATE_REASON:-}"
+# THE STATE PATH IS OFF UNTIL IT CAN SAVE AND RESTORE. Measured over every run in this tree's record:
+# the save has never completed (run 53171373282: "the migration did not finish within 900s: the monitor
+# said nothing"), and the restore has never answered (QEMU: "error while loading state section id
+# 2(ram)" after 535s, on a file whose read hash is not the hash that was written). That is 1450 seconds
+# of every run spent on a path that has produced one sentence, and it competes with the boot window the
+# install list already stalls in. So it is off by name, and its absence is written as a row rather than
+# left as a gap: a state path that is skipped silently is a path that looks measured.
+# ORION_STATE_PATH=on turns it back on, and the day a save completes and a restore answers, this switch
+# is what has to be flipped rather than a sentence that has to be remembered.
+STATE_PATH="${ORION_STATE_PATH:-off}"
+STATE_OFF_WHY="the state path is disabled until it can save and restore, and its absence is not a pass: the save has never completed (900s of monitor silence) and no run has ever restored a saved machine, so this run boots from zero and spends that budget on the boot instead"
 
 # The record the publish step reads. The proof's own log dies with the step; this file does not.
 ORION_PROOF_STATUS="${ORION_PROOF_STATUS:-/tmp/android-proof-status.txt}"
@@ -1155,6 +1166,23 @@ fi   # end of the boot stage's sections
 # One row, always written, whatever happened: saved, not saved, restored, or not restored. That is
 # what makes the split checkable - "the install job started at minute one" is a claim about a file
 # and a run id, and it is false or true in public.
+if [ "$STAGE" = "boot" ] && [ "$STATE_PATH" = "off" ]; then
+  # The row, and then nothing: no migration, no 900 seconds, no artifact for a restore that cannot read
+  # it. Unmeasured, not proven and not failed - nothing was attempted, and a switch that hides its own
+  # effect is the fault this row exists to refuse.
+  orion_phase "the state path is disabled"
+  python3 - "$STATE_META" "$STATE_OFF_WHY" <<'PYJ'
+import json, sys
+meta, why = sys.argv[1], sys.argv[2]
+json.dump({"saved": False, "reason": why, "disabled": True}, open(meta, "w"), indent=2)
+PYJ
+  claim unmeasured "machine-state" "state-path-disabled: ${STATE_OFF_WHY}" "state.json"
+  echo "RESULT: the state path is disabled by name; this job saved no machine and the install job boots from zero and says so."
+  assert_claims
+  assert_declared
+  exit 0
+fi
+
 if [ "$STAGE" = "boot" ]; then
   orion_phase "saving the machine's state"
   _s0=$SECONDS
@@ -1195,6 +1223,12 @@ PYJ
   assert_claims
   assert_declared
   exit 0
+fi
+
+if [ "$STAGE" = "measure" ] && [ "$STATE_PATH" = "off" ]; then
+  # No restore was asked for, so none is attempted and none is claimed. The same script runs the stage
+  # that boots from zero, and the row it writes there carries this reason.
+  exec env ORION_PROOF_STAGE=all ORION_CLAIMS_KEEP=1 ORION_STATE_REASON="$STATE_OFF_WHY" bash "$0" "$ISO" "$OUT"
 fi
 
 if [ "$STAGE" = "measure" ]; then
